@@ -1,2 +1,6 @@
+typing_extensions
+IPython
+langchain
 langgraph
 langchain-ollama
+
