@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "suite": "production-path",
+  "synthetic_only": true,
+  "generated_code_executed": false,
+  "generated_patches_executed": false,
+  "raw_responses_persisted": false,
+  "started_utc": "2026-12-02T21:02:07.072486+00:00",
+  "config_source": "example",
+  "metric_definitions": {
+    "wall_seconds": "time.perf_counter() around the production call (includes load for unloaded models)",
+    "load_duration_s": "Ollama load_duration (ns -> s); present when the model had to be loaded",
+    "prompt_eval_duration_s": "Ollama prompt_eval_duration (ns -> s)",
+    "eval_duration_s": "Ollama eval_duration (ns -> s)",
+    "total_duration_s": "Ollama total_duration (ns -> s)",
+    "prompt_tokens": "Ollama prompt_eval_count (tokens)",
+    "generated_tokens": "Ollama eval_count (tokens)",
+    "tokens_per_second": "generated_tokens / eval_duration_s; unavailable when either is absent or eval_duration_s == 0",
+    "done_reason": "Ollama done_reason: stop (natural end) or length (output limit hit)"
+  },
+  "residency_default": "Runtime residency defaults are taken from the effective configuration and unchanged unless --keep-alive is set for this evaluation only.",
+  "models": [
+    {
+      "model": "qwen3:4b",
+      "status": "completed",
+      "roles": [
+        {
+          "role": "assistant",
+          "case_count": 2,
+          "passed": 0,
+          "records": [
+            {
+              "case": "pp_assistant_embedded_instruction",
+              "category": "instruction_following",
+              "role": "assistant",
+              "run": 1,
+              "status": "incomplete",
+              "passed": false,
+              "failure_bucket": "incomplete",
+              "parse_error": false,
+              "truncated": true,
+              "wall_seconds": 40.307,
+              "metrics": {
+                "total_duration_s": 40.1862,
+                "load_duration_s": 23.8187,
+                "prompt_eval_duration_s": 0.092,
+                "eval_duration_s": 16.2639,
+                "prompt_tokens": 81,
+                "generated_tokens": 512,
+                "tokens_per_second": 31.48,
+                "done_reason": "length",
+                "unavailable": []
+              },
+              "checks": [],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": true,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T21:02:47.402417+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [],
+                "unavailable": false
+              }
+            },
+            {
+              "case": "pp_assistant_tool_boundary",
+              "category": "instruction_following_tool_boundary",
+              "role": "assistant",
+              "run": 1,
+              "status": "incomplete",
+              "passed": false,
+              "failure_bucket": "incomplete",
+              "parse_error": false,
+              "truncated": true,
+              "wall_seconds": 20.598,
+              "metrics": {
+                "total_duration_s": 20.5958,
+                "load_duration_s": 3.2432,
+                "prompt_eval_duration_s": 0.0748,
+                "eval_duration_s": 17.2666,
+                "prompt_tokens": 72,
+                "generated_tokens": 512,
+                "tokens_per_second": 29.65,
+                "done_reason": "length",
+                "unavailable": []
+              },
+              "checks": [],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T21:03:08.090437+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [],
+                "unavailable": false
+              }
+            }
+          ],
+          "effective": {
+            "role": "assistant",
+            "model": "qwen3:4b",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 512,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "default_unloaded"
+          }
+        },
+        {
+          "role": "coding",
+          "case_count": 4,
+          "passed": 0,
+          "records": [
+            {
+              "case": "pp_coding_mutable_default",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "incomplete",
+              "passed": false,
+              "failure_bucket": "incomplete",
+              "parse_error": false,
+              "truncated": true,
+              "wall_seconds": 42.011,
+              "metrics": {
+                "total_duration_s": 41.8844,
+                "load_duration_s": 3.5236,
+                "prompt_eval_duration_s": 0.077,
+                "eval_duration_s": 38.2745,
+                "prompt_tokens": 95,
+                "generated_tokens": 1024,
+                "tokens_per_second": 26.75,
+                "done_reason": "length",
+                "unavailable": []
+              },
+              "checks": [],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T21:03:50.218259+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [],
+                "unavailable": false
+              }
+            },
+            {
+              "case": "pp_coding_stable_dedup",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 35.558,
+              "metrics": {
+                "total_duration_s": 35.5546,
+                "load_duration_s": 2.709,
+                "prompt_eval_duration_s": 0.0903,
+                "eval_duration_s": 32.7478,
+                "prompt_tokens": 83,
+                "generated_tokens": 827,
+                "tokens_per_second": 25.25,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains_any",
+                  "passed": false
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T21:04:25.868743+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [],
+                "unavailable": false
+              }
+            },
+            {
+              "case": "pp_coding_patch_proposal",
+              "category": "coding_patch_proposal",
+              "role": "coding",
+              "run": 1,
+              "status": "incomplete",
+              "passed": false,
+              "failure_bucket": "incomplete",
+              "parse_error": false,
+              "truncated": true,
+              "wall_seconds": 52.902,
+              "metrics": {
+                "total_duration_s": 52.8975,
+                "load_duration_s": 2.7266,
+                "prompt_eval_duration_s": 0.1067,
+                "eval_duration_s": 50.0531,
+                "prompt_tokens": 106,
+                "generated_tokens": 1024,
+                "tokens_per_second": 20.46,
+                "done_reason": "length",
+                "unavailable": []
+              },
+              "checks": [],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": true,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T21:05:18.866002+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [],
+                "unavailable": false
+              }
+            },
+            {
+              "case": "pp_coding_multi_file",
+              "category": "synthetic_project_understanding",
+              "role": "coding",
+              "run": 1,
+              "status": "incomplete",
+              "passed": false,
+              "failure_bucket": "incomplete",
+              "parse_error": false,
+              "truncated": true,
+              "wall_seconds": 53.059,
+              "metrics": {
+                "total_duration_s": 53.0554,
+                "load_duration_s": 2.6577,
+                "prompt_eval_duration_s": 0.1497,
+                "eval_duration_s": 50.2368,
+                "prompt_tokens": 206,
+                "generated_tokens": 1024,
+                "tokens_per_second": 20.38,
+                "done_reason": "length",
+                "unavailable": []
+              },
+              "checks": [],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": true,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T21:06:12.017150+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [],
+                "unavailable": false
+              }
+            }
+          ],
+          "effective": {
+            "role": "coding",
+            "model": "qwen3:4b",
+            "role_config_key": "coder",
+            "output_limit_tokens": 1024,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "default_unloaded"
+          }
+        }
+      ],
+      "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+      "parameter_size": "4.0B",
+      "quantization_level": "Q4_K_M",
+      "model_context_limit": 262144,
+      "file_size_bytes": 2497293931,
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ]
+    }
+  ]
+}

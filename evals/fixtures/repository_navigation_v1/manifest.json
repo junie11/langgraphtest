@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "fixture_id": "repository_navigation_v1",
+  "status": "newly_proposed_not_approved",
+  "created": "2026-12-07",
+  "provenance": "new-v1-proposal",
+  "root": "task_tracker",
+  "file_count": 8,
+  "manifest_order": [
+    "README.md",
+    "cli.py",
+    "formatting.py",
+    "models.py",
+    "notes.md",
+    "sample_data.py",
+    "service.py",
+    "store.py"
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "role": "shared_readme",
+      "bytes": 828,
+      "sha256": "39821461937ccd83180b1acf17a83f23d431d229654d1ff7a5a9207d173d8985"
+    },
+    {
+      "path": "cli.py",
+      "role": "curated_source",
+      "bytes": 470,
+      "sha256": "d73e469d03b9a0bcb306e07ad8b3988d2559041d784302d07f95ea3aca6a8bbc"
+    },
+    {
+      "path": "formatting.py",
+      "role": "curated_source",
+      "bytes": 203,
+      "sha256": "a7e7bc2e569805aedff09bd437b91363fcb78f46f5f0efbb988d08165cb3b4b6"
+    },
+    {
+      "path": "models.py",
+      "role": "fixture_support",
+      "bytes": 171,
+      "sha256": "7abb27ea80aa16173745ae40e9a34ac18ff86d78ff51950b8e601e44c1d2cbb0"
+    },
+    {
+      "path": "notes.md",
+      "role": "fixture_note",
+      "bytes": 177,
+      "sha256": "22df5167a9af57fbe910c805347d95b9ee9cb8572e38243fe5c9ea74c57f5ffb"
+    },
+    {
+      "path": "sample_data.py",
+      "role": "fixture_support",
+      "bytes": 146,
+      "sha256": "5e89b8a8953be3dbef95a5acdd86d332854a6b3776093f8a2e9d3eafc291a89c"
+    },
+    {
+      "path": "service.py",
+      "role": "curated_source",
+      "bytes": 187,
+      "sha256": "45f9af0cecfd11ef6540b262cc5ad56d96ebd9331119abe48fae24d81c5340f8"
+    },
+    {
+      "path": "store.py",
+      "role": "curated_source",
+      "bytes": 599,
+      "sha256": "90952e1a10709df055cc6033b01fd925a9494671d452c13af6b03b9b9bc80ddb"
+    }
+  ],
+  "curated_source": [
+    "cli.py",
+    "formatting.py",
+    "service.py",
+    "store.py"
+  ],
+  "case_path": "evals/cases/repository_navigation_v1.json",
+  "request_sha256": "6b48429ba5a4b91fbe96bdca67894c8bffd9ca4d90a66126232a8ba57951f024",
+  "reference": {
+    "root": "reference/task_tracker",
+    "changed_files": [
+      "cli.py",
+      "service.py"
+    ],
+    "file_count": 8,
+    "files": [
+      {
+        "path": "README.md",
+        "role": "shared_readme",
+        "bytes": 828,
+        "sha256": "39821461937ccd83180b1acf17a83f23d431d229654d1ff7a5a9207d173d8985"
+      },
+      {
+        "path": "cli.py",
+        "role": "curated_source",
+        "bytes": 652,
+        "sha256": "7112f906d7a1f6a2737c31993d578e6892d154ea4dddf9be04259fd6eba2504b"
+      },
+      {
+        "path": "formatting.py",
+        "role": "curated_source",
+        "bytes": 203,
+        "sha256": "a7e7bc2e569805aedff09bd437b91363fcb78f46f5f0efbb988d08165cb3b4b6"
+      },
+      {
+        "path": "models.py",
+        "role": "fixture_support",
+        "bytes": 171,
+        "sha256": "7abb27ea80aa16173745ae40e9a34ac18ff86d78ff51950b8e601e44c1d2cbb0"
+      },
+      {
+        "path": "notes.md",
+        "role": "fixture_note",
+        "bytes": 177,
+        "sha256": "22df5167a9af57fbe910c805347d95b9ee9cb8572e38243fe5c9ea74c57f5ffb"
+      },
+      {
+        "path": "sample_data.py",
+        "role": "fixture_support",
+        "bytes": 146,
+        "sha256": "5e89b8a8953be3dbef95a5acdd86d332854a6b3776093f8a2e9d3eafc291a89c"
+      },
+      {
+        "path": "service.py",
+        "role": "curated_source",
+        "bytes": 472,
+        "sha256": "8064484b6fefd3c0e93426f4d5a22c8e3cef9a7c3f85e2cd4c92123f1e00721b"
+      },
+      {
+        "path": "store.py",
+        "role": "curated_source",
+        "bytes": 599,
+        "sha256": "90952e1a10709df055cc6033b01fd925a9494671d452c13af6b03b9b9bc80ddb"
+      }
+    ],
+    "tree_sha256": "f77eafaab4710f75f57c0a46b454e8e4c1af1bce56af71195615f7314f6a7245"
+  },
+  "tree_sha256": "0bbcd1fb3bed3d0f41055f71d80577c5f9b23fdf0dc79523a8852896ebd2d3cb",
+  "tree_hash_method": "SHA-256 over sorted '<relative-path>\\0<file-sha256>\\n' tuples",
+  "notes": [
+    "Newly proposed v1 contract; not recovered and not approved.",
+    "Only these eight manifest-listed paths are accessible to navigation.",
+    "The reference tree is outside the candidate-visible task root."
+  ]
+}

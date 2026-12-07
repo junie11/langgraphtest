@@ -3,4 +3,14 @@ IPython
 langchain
 langgraph
 langchain-ollama
+pypdf
+pillow
+pytesseract
+pymupdf
+pytest
+pypdf
+pillow
+pytesseract
+pymupdf
+pytest
 

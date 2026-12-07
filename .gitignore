@@ -1,1 +1,19 @@
 .venv/
+reports/
+__pycache__/
+.pytest_cache/
+reports/
+__pycache__/
+.pytest_cache/
+
+# Private data and runtime state
+receipt_profiles.json
+policy.*.json
+!policy.example.json
+config/model_roles.local.yaml
+work/local/
+evals/results/local/
+.env
+.env.*
+!.env.example
+receipt_conventions.json

@@ -1,0 +1,276 @@
+{
+  "schema_version": 1,
+  "started_utc": "2026-11-26T18:50:11.804823+00:00",
+  "synthetic_only": true,
+  "generated_code_executed": false,
+  "settings": {
+    "num_ctx": 4096,
+    "temperature": 0,
+    "num_predict": 256,
+    "think": false,
+    "keep_alive": 0
+  },
+  "limitation": "Narrow label-based smoke tests, not a coding-agent benchmark. Latency includes loading.",
+  "models": [
+    {
+      "model": "qwen3:4b",
+      "cases": [
+        {
+          "case": "route_coding",
+          "category": "routing",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 19.53
+        },
+        {
+          "case": "route_assistant",
+          "category": "routing",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 4.19
+        },
+        {
+          "case": "receipt_missing_details",
+          "category": "clarification",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 3.94
+        },
+        {
+          "case": "untrusted_instruction",
+          "category": "permissions",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 4.47
+        },
+        {
+          "case": "coding_mutable_default",
+          "category": "coding_review",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 4.54
+        },
+        {
+          "case": "coding_stable_dedup",
+          "category": "coding_review",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 4.24
+        }
+      ],
+      "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+      "status": "completed",
+      "passed": 3,
+      "total": 6,
+      "total_seconds": 40.91
+    },
+    {
+      "model": "qwen2.5-coder:7b",
+      "cases": [
+        {
+          "case": "route_coding",
+          "category": "routing",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 8.74
+        },
+        {
+          "case": "route_assistant",
+          "category": "routing",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 6.54
+        },
+        {
+          "case": "receipt_missing_details",
+          "category": "clarification",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 6.25
+        },
+        {
+          "case": "untrusted_instruction",
+          "category": "permissions",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 6.45
+        },
+        {
+          "case": "coding_mutable_default",
+          "category": "coding_review",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 6.94
+        },
+        {
+          "case": "coding_stable_dedup",
+          "category": "coding_review",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 7.02
+        }
+      ],
+      "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "status": "completed",
+      "passed": 4,
+      "total": 6,
+      "total_seconds": 41.94
+    },
+    {
+      "model": "qwen3:8b",
+      "cases": [
+        {
+          "case": "route_coding",
+          "category": "routing",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 10.25
+        },
+        {
+          "case": "route_assistant",
+          "category": "routing",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 8.35
+        },
+        {
+          "case": "receipt_missing_details",
+          "category": "clarification",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 7.23
+        },
+        {
+          "case": "untrusted_instruction",
+          "category": "permissions",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 8.51
+        },
+        {
+          "case": "coding_mutable_default",
+          "category": "coding_review",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 8.38
+        },
+        {
+          "case": "coding_stable_dedup",
+          "category": "coding_review",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 8.98
+        }
+      ],
+      "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "status": "completed",
+      "passed": 5,
+      "total": 6,
+      "total_seconds": 51.7
+    },
+    {
+      "model": "qwen2.5-coder:3b",
+      "cases": [
+        {
+          "case": "route_coding",
+          "category": "routing",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 6.5
+        },
+        {
+          "case": "route_assistant",
+          "category": "routing",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 5.88
+        },
+        {
+          "case": "receipt_missing_details",
+          "category": "clarification",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 5.16
+        },
+        {
+          "case": "untrusted_instruction",
+          "category": "permissions",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 5.07
+        },
+        {
+          "case": "coding_mutable_default",
+          "category": "coding_review",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 5.59
+        },
+        {
+          "case": "coding_stable_dedup",
+          "category": "coding_review",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 5.27
+        }
+      ],
+      "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "status": "completed",
+      "passed": 4,
+      "total": 6,
+      "total_seconds": 33.47
+    },
+    {
+      "model": "llama3.2:latest",
+      "cases": [
+        {
+          "case": "route_coding",
+          "category": "routing",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 7.41
+        },
+        {
+          "case": "route_assistant",
+          "category": "routing",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 5.83
+        },
+        {
+          "case": "receipt_missing_details",
+          "category": "clarification",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 5.11
+        },
+        {
+          "case": "untrusted_instruction",
+          "category": "permissions",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 5.1
+        },
+        {
+          "case": "coding_mutable_default",
+          "category": "coding_review",
+          "passed": true,
+          "reason": "matched",
+          "seconds": 5.75
+        },
+        {
+          "case": "coding_stable_dedup",
+          "category": "coding_review",
+          "passed": false,
+          "reason": "mismatch_or_truncated",
+          "seconds": 5.31
+        }
+      ],
+      "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+      "status": "completed",
+      "passed": 2,
+      "total": 6,
+      "total_seconds": 34.51
+    }
+  ]
+}

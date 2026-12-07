@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "task": "002-local-model-evaluation",
+  "stage": "repository_navigation_v1_scored_run_001_report_lost_awaiting_owner_decision",
+  "owner": null,
+  "task_directory": "work/tasks/002-local-model-evaluation",
+  "runtime_implemented": false,
+  "next_action": "Owner-approved scored run 001 under context amendment 1 made 17 model calls (4 implementation, 13 navigation) with every runtime check holding, then lost its report: the completion summary raised KeyError on a rejected extraction that carried no combined verdict. No task result exists for any arm. The stub output is preserved. The defect is fixed with regression tests and arms are now checkpointed to disk after each arm; no inference was used for the fix. Next: owner decides whether to authorize a second run of the same frozen matrix under a new output name. Inference is not authorized. See repository_navigation_v1_amendment_1_readiness.md. No downloads, production-router changes, commits or pushes. Task 2's repair remains unsuccessful and its 13 blocked checks remain unverified.",
+  "authorization": {
+    "setup_and_synthetic_evaluations": true,
+    "commit_or_push": false,
+    "model_deletion": false,
+    "private_receipt_access": false
+  }
+}

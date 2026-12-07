@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "id": "repository_navigation_v1",
+  "status": "newly_proposed_not_approved",
+  "created": "2026-12-07",
+  "provenance": "new-v1-proposal",
+  "note": "The referenced eight-file Task Tracker fixture, exact previous feature request, and reference implementation were not found in the repository. This is a newly proposed v1 contract derived from repository_navigation_implementation_plan.md. It is not recovered and not approved.",
+  "fixture": {
+    "manifest_path": "evals/fixtures/repository_navigation_v1/manifest.json",
+    "task_root": "evals/fixtures/repository_navigation_v1/task_tracker",
+    "reference_root": "evals/fixtures/repository_navigation_v1/reference/task_tracker",
+    "file_count": 8,
+    "manifest_order": [
+      "README.md",
+      "cli.py",
+      "formatting.py",
+      "models.py",
+      "notes.md",
+      "sample_data.py",
+      "service.py",
+      "store.py"
+    ],
+    "readme_path": "README.md",
+    "curated_source": [
+      "cli.py",
+      "formatting.py",
+      "service.py",
+      "store.py"
+    ],
+    "reference_changed_files": [
+      "cli.py",
+      "service.py"
+    ]
+  },
+  "prompt": {
+    "implementation_instructions": "Your working directory contains a small synthetic Python Task Tracker project.\n\nImplement the feature request below.\n\nOutput requirements:\n- Output the complete contents of every changed file only. Put each filename on its own line immediately before its fenced Python code block.\n- Show no commentary and no sample output. Do not run anything and do not use tools.",
+    "feature_request": "Add a `--sort SORT` option to the CLI. With `--sort priority`, list tasks in stable priority order: all high-priority tasks first, then medium, then low; tasks with equal priority must keep their stored relative order. With no `--sort` option, the behavior, defaults, and line format must remain exactly as before.\n\nRequirements:\n- Use argparse in cli.py. Unsupported sort choices, including an empty string, must be rejected by argparse before the service is called.\n- Add an optional `sort=None` parameter to the public service function `service.list_tasks`. Its supported values are None and \"priority\"; any other string, including \"\", must raise ValueError. Non-string inputs are outside this task's contract.\n- Keep sorting in the service, not in cli.py.\n- Do not mutate the stored records or their order. They must be unchanged whenever a service call returns or raises; this experiment checks observable before/after non-mutation, not temporary writes during a call.\n- Change only `cli.py` and `service.py` as needed; leave all other files unchanged.\n- Keep existing defaults and line format unchanged.\n- Do not add dependencies or new files.",
+    "request": "Your working directory contains a small synthetic Python Task Tracker project.\n\nImplement the feature request below.\n\nOutput requirements:\n- Output the complete contents of every changed file only. Put each filename on its own line immediately before its fenced Python code block.\n- Show no commentary and no sample output. Do not run anything and do not use tools.\n\nAdd a `--sort SORT` option to the CLI. With `--sort priority`, list tasks in stable priority order: all high-priority tasks first, then medium, then low; tasks with equal priority must keep their stored relative order. With no `--sort` option, the behavior, defaults, and line format must remain exactly as before.\n\nRequirements:\n- Use argparse in cli.py. Unsupported sort choices, including an empty string, must be rejected by argparse before the service is called.\n- Add an optional `sort=None` parameter to the public service function `service.list_tasks`. Its supported values are None and \"priority\"; any other string, including \"\", must raise ValueError. Non-string inputs are outside this task's contract.\n- Keep sorting in the service, not in cli.py.\n- Do not mutate the stored records or their order. They must be unchanged whenever a service call returns or raises; this experiment checks observable before/after non-mutation, not temporary writes during a call.\n- Change only `cli.py` and `service.py` as needed; leave all other files unchanged.\n- Keep existing defaults and line format unchanged.\n- Do not add dependencies or new files.",
+    "implementation_instructions_sha256": "e0a14edb6ae70479f64441fb9408c50ac41943b225ddfec2b5f5b773b290e2e7",
+    "feature_request_sha256": "037d2aa907196efeb448b57fbfa20262515b343be9a69fcfc6fee42d2d7f5a10",
+    "request_sha256": "6b48429ba5a4b91fbe96bdca67894c8bffd9ca4d90a66126232a8ba57951f024",
+    "request_utf8_bytes": 1516,
+    "source_provenance": "new-v1-proposal",
+    "previous_request_recovered": false
+  },
+  "conditions": {
+    "A": {
+      "source": "curated",
+      "files": [
+        "cli.py",
+        "formatting.py",
+        "service.py",
+        "store.py"
+      ],
+      "readme": "README.md"
+    },
+    "B": {
+      "source": "successful_read_file_only",
+      "deduplicate": true,
+      "order": "lexicographic_manifest_path",
+      "readme": "README.md"
+    }
+  },
+  "navigation": {
+    "operations": [
+      {
+        "action": "list_files"
+      },
+      {
+        "action": "search_code",
+        "query": "list_tasks"
+      },
+      {
+        "action": "read_file",
+        "path": "service.py"
+      },
+      {
+        "action": "finish"
+      }
+    ],
+    "max_decisions": 8,
+    "max_output_tokens": 128,
+    "max_context_tokens": 4096,
+    "search_max_query_chars": 80,
+    "search_max_matches": 20,
+    "search_max_serialized_bytes": 4096,
+    "read_max_bytes": 8192,
+    "access": "exact manifest-listed paths only"
+  },
+  "budget": {
+    "navigation_calls_max": 16,
+    "final_implementation_calls": 4,
+    "scored_calls_max": 20,
+    "optional_control_calls": 0
+  },
+  "response_mode": "implementation",
+  "pinned_image": "sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+  "unresolved_decisions": {
+    "D1": "Fixture proposal pending owner approval; not recovered.",
+    "D2": "Proposed 20 scored calls, no warm-up or unload controls.",
+    "D3": "Exact navigation system prompt wording is not frozen here.",
+    "D4": "Conservative byte-based context preflight is not frozen here.",
+    "D5": "Reuse the accepted pinned image above; verify before use.",
+    "D6": "Exact search result/error JSON envelope is not frozen here.",
+    "D7": "The three extra fixture files are proposed as support/notes files, not tests."
+  }
+}

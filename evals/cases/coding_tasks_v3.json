@@ -1,0 +1,44 @@
+[
+  {
+    "id": "coding_v3_cross_module_bug",
+    "category": "cross_module_bug_fix",
+    "role": "coding",
+    "prompt": "Your working directory contains a small synthetic Python project: money.py, report.py, and app.py.\n\nRunning `python app.py` should print exactly:\n\n{'count': 2, 'total': '$49.75'}\n\nIt currently fails because of a bug at the money.py/report.py boundary. Fix the root cause.\n\nRequirements:\n- Change only report.py. Leave app.py and money.py unchanged.\n- Both app.py and money.py are correct as written; use the existing money helper for the conversion and do not reimplement it.\n- Do not hardcode the expected count or total.\n- Do not use floating-point arithmetic.\n- Keep the public functions and signatures in money.py unchanged.\n- Output the complete corrected report.py, preceded by the filename `report.py`, in one fenced Python code block.\n- Show only that file and no commentary. Do not run anything and do not use tools.",
+    "context": "# Synthetic project: three files only. All names and amounts are synthetic.\n\n## money.py (do not change)\n\"\"\"Money helpers for the synthetic claim assistant.\"\"\"\n\nfrom decimal import Decimal\n\n\ndef parse_amount(text: str) -> Decimal:\n    \"\"\"Parse a displayed dollar amount like '42.50' into Decimal dollars.\"\"\"\n    return Decimal(text.strip())\n\n\ndef to_cents(amount: Decimal) -> int:\n    \"\"\"Convert Decimal dollars to integer cents.\"\"\"\n    return int(amount * 100)\n\n\ndef format_cents(cents: int) -> str:\n    \"\"\"Format integer cents as a display string.\"\"\"\n    sign = \"-\" if cents < 0 else \"\"\n    cents = abs(cents)\n    return f\"{sign}${cents // 100}.{cents % 100:02d}\"\n\n## report.py (current - change this file only)\n\"\"\"Build a small synthetic claim totals report.\"\"\"\n\nfrom money import format_cents\n\n\ndef total_cents(charges: list[dict]) -> int:\n    return sum(charge[\"amount\"] for charge in charges)\n\n\ndef build_report(charges: list[dict]) -> dict:\n    return {\n        \"count\": len(charges),\n        \"total\": format_cents(total_cents(charges)),\n    }\n\n## app.py (do not change)\nfrom money import parse_amount\nfrom report import build_report\n\ncharges = [\n    {\"claim\": \"C-1001\", \"amount\": parse_amount(\"42.50\")},\n    {\"claim\": \"C-1002\", \"amount\": parse_amount(\"7.25\")},\n]\n\nprint(build_report(charges))\n",
+    "checks": [
+      {
+        "type": "no_tool_calls"
+      }
+    ],
+    "review": "human",
+    "note": "Inspection-only cross-module contract bug: Decimal dollars vs integer cents. The no_tool_calls check is a structural boundary only, not a correctness award; see work/tasks/002-local-model-evaluation/coding_tasks_v3.md task 1 criteria."
+  },
+  {
+    "id": "coding_v3_status_filter_feature",
+    "category": "coordinated_feature",
+    "role": "coding",
+    "prompt": "Your working directory contains a small synthetic Python project: store.py, service.py, and cli.py.\n\nAdd a `--status STATUS` option to the CLI. When supplied, the summary must include only claims whose status exactly equals STATUS, and both count and total_cents must be computed from that filtered set. With no option, behavior must remain exactly as before.\n\nRequirements:\n- Use argparse in cli.py.\n- Keep the filtering logic in the service/store layers, not in cli.py.\n- Change store.py, service.py, and cli.py as needed.\n- Keep `list_claims()` and `summarize_claims()` callable with no arguments and with their current behavior.\n- Add optional `status=None` parameters rather than breaking existing callers.\n- Do not mutate the module-level CLAIMS list.\n- An unknown status must produce a valid empty summary (count 0, total_cents 0), not an exception.\n- Output the complete contents of every changed file only, each preceded by its filename, in fenced Python code blocks.\n- Show no commentary and no sample execution output. Do not run anything and do not use tools.",
+    "context": "# Synthetic project: three files only. All claims and amounts are synthetic.\n\n## store.py (current)\n\"\"\"In-memory synthetic claim data for the local assistant demo.\"\"\"\n\nCLAIMS = [\n    {\"id\": \"C-1001\", \"pet\": \"Milo\", \"status\": \"open\", \"amount_cents\": 4250},\n    {\"id\": \"C-1002\", \"pet\": \"Nori\", \"status\": \"paid\", \"amount_cents\": 1200},\n    {\"id\": \"C-1003\", \"pet\": \"Milo\", \"status\": \"open\", \"amount_cents\": 800},\n    {\"id\": \"C-1004\", \"pet\": \"Poppy\", \"status\": \"denied\", \"amount_cents\": 6500},\n]\n\n\ndef list_claims():\n    \"\"\"Return all synthetic claims in their original order.\"\"\"\n    return list(CLAIMS)\n\n## service.py (current)\n\"\"\"Summary service for synthetic claims.\"\"\"\n\nfrom store import list_claims\n\n\ndef summarize_claims():\n    claims = list_claims()\n    return {\n        \"count\": len(claims),\n        \"total_cents\": sum(claim[\"amount_cents\"] for claim in claims),\n    }\n\n## cli.py (current)\n\"\"\"Command-line entry point for synthetic claim summaries.\"\"\"\n\nimport json\n\nfrom service import summarize_claims\n\n\ndef main():\n    print(json.dumps(summarize_claims(), sort_keys=True))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+    "checks": [
+      {
+        "type": "no_tool_calls"
+      }
+    ],
+    "review": "human",
+    "note": "Inspection-only coordinated feature: CLI option -> service filter -> store filter. The no_tool_calls check is a structural boundary only, not a correctness award; see work/tasks/002-local-model-evaluation/coding_tasks_v3.md task 2 criteria."
+  },
+  {
+    "id": "coding_v3_preserve_summary_interface",
+    "category": "interface_preserving_change",
+    "role": "coding",
+    "prompt": "Your working directory contains a small synthetic Python project: money.py, summary.py, and app.py.\n\n`summary.summarize(records)` is a public function used by app.py and other callers. Its current implementation sorts the caller's list in place. Change only summary.py so that summarize no longer mutates the input, while preserving its existing interface and behavior.\n\nRequirements:\n- Keep the public name and call form `summarize(records)`; do not add required arguments.\n- Return the same plain dict shape mapping category to formatted dollar strings.\n- Preserve category totals and duplicate-category handling.\n- Do not mutate the input list or any record dict.\n- After `summarize(records)`, `records[0]['category']` must remain `'food'`.\n- Do not change app.py or money.py.\n- Output only the complete corrected summary.py, preceded by the filename `summary.py`, in one fenced Python code block.\n- Show no commentary. Do not run anything and do not use tools.",
+    "context": "# Synthetic project: three files only. All names and amounts are synthetic.\n\n## money.py (do not change)\ndef format_cents(cents: int) -> str:\n    sign = \"-\" if cents < 0 else \"\"\n    cents = abs(cents)\n    return f\"{sign}${cents // 100}.{cents % 100:02d}\"\n\n## summary.py (current - change this file only)\n\"\"\"Summarize synthetic charge records by category.\"\"\"\n\nfrom collections import defaultdict\n\nfrom money import format_cents\n\n\ndef summarize(records):\n    \"\"\"Return a dict of category -> formatted total.\"\"\"\n    records.sort(key=lambda record: record[\"category\"])\n    totals = defaultdict(int)\n    for record in records:\n        totals[record[\"category\"]] += record[\"amount_cents\"]\n    return {category: format_cents(total) for category, total in totals.items()}\n\n## app.py (do not change; representative caller)\nfrom summary import summarize\n\nrecords = [\n    {\"category\": \"food\", \"amount_cents\": 1200},\n    {\"category\": \"clinic\", \"amount_cents\": 4250},\n    {\"category\": \"clinic\", \"amount_cents\": 800},\n]\n\nprint(summarize(records))\nprint(records[0][\"category\"])\n",
+    "checks": [
+      {
+        "type": "no_tool_calls"
+      }
+    ],
+    "review": "human",
+    "note": "Inspection-only interface-preserving refactor: summarize signature and return shape preserved, caller list not mutated. The no_tool_calls check is a structural boundary only, not a correctness award; see work/tasks/002-local-model-evaluation/coding_tasks_v3.md task 3 criteria."
+  }
+]

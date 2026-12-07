@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "repository-navigation-v1-context-amendment-1",
+  "status": "proposed_pending_explicit_approval",
+  "parent_freeze_sha256": "6798a6e3da9a4792e4dc58199166e9d3d447f39877e83dca9b96e7478b2bac2a",
+  "parent_no_go_evidence_sha256": "d51a3df68ae18859c644a3e77591d0a3a5f07736dea26dd3b824d3ec610de850",
+  "evidence": {
+    "path": "work/local/repository-navigation/2026-12-06-task-tracker/readiness/context-amendment-1-audit.json",
+    "sha256": "b788b5ca886606889db2a6df0171a26187a9842a4bacf8dbfba1164fbaefd22d",
+    "audit_script_sha256": "05e95935236a12123f4fefcd6d9766ea6ec2deb050e8da55747a9d89ab9b4544",
+    "pinned_tokenizer_reader_sha256": "ae18e0af1e9d353df5527d1441c25f84f1389b6c863834c7d9e1cc52d732bd09",
+    "controller_sha256": "ab0ee53e04aca286152c866b59d358fa4931844bb357ade6fdafb8b1ed8bcda5",
+    "memory_estimator_sha256": "2857b3e173e329c4049b329593495002964381a16c3a6864474dfef551ac28bd"
+  },
+  "proposed_context": {
+    "accounting": "pinned offline rendering plus matching GGUF BPE token count, full output reserve, and 32-token runtime parity allowance",
+    "qwen3_8b_request_plus_reserve_upper_bound": 5094,
+    "qwen2_5_coder_7b_request_plus_reserve_upper_bound": 5086,
+    "shared_offline_upper_bound": 5094,
+    "runtime_parity_allowance": 32,
+    "shared_num_ctx": 5126,
+    "navigation_output_reserve": 128,
+    "implementation_output_reserve": 1024,
+    "failure": "blocked; do not trim, change cap or conditions, retry, repair, or fall back"
+  },
+  "navigation_slots": 16,
+  "implementation_calls_for_complete_run": 4,
+  "extra_generation_probes": 0,
+  "runtime_changed": false,
+  "inference_authorized": false
+}

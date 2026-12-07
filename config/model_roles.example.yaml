@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "provider": "ollama",
+  "base_url": "http://127.0.0.1:11434",
+  "cloud_fallback": false,
+  "execution": {"parallel_model_calls": 1, "num_ctx": 4096, "temperature": 0, "keep_alive": 0, "num_predict": 256, "max_repair_attempts": 2, "connect_timeout_seconds": 10, "read_timeout_seconds": 300, "role_num_predict": {"classify": 64, "assistant": 512, "coding": 1024}},
+  "roles": {
+    "coordinator": "qwen3:4b",
+    "coder": "qwen2.5-coder:7b",
+    "reviewer": "qwen3:4b",
+    "optional_deep_reviewer": "qwen3:8b",
+    "legacy_chatbot": "llama3.2:latest"
+  },
+  "evaluation_models": ["qwen3:4b", "qwen2.5-coder:7b", "qwen3:8b", "qwen2.5-coder:3b", "llama3.2:latest"]
+}

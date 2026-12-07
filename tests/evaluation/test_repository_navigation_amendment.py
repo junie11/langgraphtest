@@ -1,0 +1,479 @@
+"""Approved context amendment 1: token preflight, wiring, and gating.
+
+Everything here is scripted. No model is loaded and no endpoint is contacted.
+Tests that read pinned model metadata are opt-in through
+``TASK_TRACKER_MODEL_ROOT`` (the local Ollama model directory).
+"""
+
+from dataclasses import replace
+import json
+import os
+from pathlib import Path
+import shutil
+from types import SimpleNamespace
+
+import pytest
+from langchain_core.messages import AIMessage
+
+from local_assistant.evaluation.repository_navigation import context_amendment, experiment
+from local_assistant.evaluation.repository_navigation.context_amendment import (
+    APPROVAL_SHA256, ContextAmendment, TokenContext,
+)
+from local_assistant.evaluation.repository_navigation.controller import (
+    Benchmark, Reply, digest, navigate, scripted_matrix, wire,
+)
+from local_assistant.evaluation.repository_navigation.experiment import (
+    as_messages, as_wire, log_intact, log_mark, observed_context, run_matrix, runtime_idle,
+)
+from local_assistant.evaluation.repository_navigation.offline import render
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = ROOT / "evals/fixtures/repository_navigation_v1"
+CAP = 5126
+VERSION = "0.40.16"
+MODEL_ROOT = os.environ.get("TASK_TRACKER_MODEL_ROOT")
+needs_models = pytest.mark.skipif(not MODEL_ROOT, reason="explicit pinned-model metadata validation")
+SEARCH = Reply(wire({"action": "search_code", "query": '"'}))
+FINISH = Reply(wire({"action": "finish"}))
+
+
+@pytest.fixture
+def benchmark():
+    return Benchmark.load(ROOT)
+
+
+@pytest.fixture
+def record(tmp_path):
+    # Loading the approval reads no model file.
+    return ContextAmendment.load(ROOT, tmp_path).record
+
+
+def synthetic_count(_metadata, rendered):
+    return len(rendered.encode()) // 8
+
+
+class StubAmendment:
+    """The approved record with a synthetic tokenizer in place of model metadata."""
+
+    def __init__(self, record):
+        self.record = record
+        self.cap = record["shared_num_ctx"]
+
+    def for_model(self, model, _expected):
+        return TokenContext(self.record, model, {}, {})
+
+
+def test_approval_binds_proposal_and_parent(record, tmp_path):
+    assert record["shared_num_ctx"] == CAP and record["inference_authorized"] is False
+    assert record["offline_request_plus_reserve_upper_bound"] + record["runtime_parity_allowance"] == CAP
+    copy = tmp_path / "evals/fixtures/repository_navigation_v1"
+    copy.mkdir(parents=True)
+    for name in ("freeze.json", "context_amendment_1.proposal.json", "context_amendment_1.approved.json"):
+        shutil.copy(FIXTURES / name, copy / name)
+    assert ContextAmendment.load(tmp_path, tmp_path).cap == CAP
+    approved = copy / "context_amendment_1.approved.json"
+    approved.write_text(approved.read_text().replace("5126", "8192"))
+    with pytest.raises(ValueError, match="hash mismatch"):
+        ContextAmendment.load(tmp_path, tmp_path)
+
+
+def test_token_boundary(benchmark, record, monkeypatch):
+    context = TokenContext(record, "qwen3:8b", {}, {})
+    monkeypatch.setattr(context_amendment, "token_count", lambda *_: CAP - 32 - 128)
+    gate = context.preflight(benchmark.initial(), 128)
+    assert gate["required"] == CAP and gate["status"] == "ready"
+    monkeypatch.setattr(context_amendment, "token_count", lambda *_: CAP - 32 - 128 + 1)
+    assert context.preflight(benchmark.initial(), 128)["status"] == "blocked"
+
+
+def test_blocked_context_consumes_no_script(benchmark, record, monkeypatch):
+    monkeypatch.setattr(context_amendment, "token_count", lambda *_: CAP)
+
+    def never():
+        pytest.fail("preflight must precede scripted generation")
+        yield
+
+    current = replace(benchmark, token_context=TokenContext(record, "qwen3:8b", {}, {}))
+    run = navigate(current, never())
+    assert run["status"] == "context_limit" and run["decisions"] == 0
+    assert run["blocked_preflight"]["policy"] == record["id"]
+
+
+def test_sent_messages_round_trip_to_contract_roles(benchmark):
+    history = navigate(benchmark, [SEARCH, SEARCH, FINISH])["messages"]
+    assert [item["role"] for item in history[:4]] == ["system", "user", "assistant", "user"]
+    assert as_wire(as_messages(history)) == history
+    for model in benchmark.freeze["model_limit_evidence"]["models"]:
+        assert render(model, as_wire(as_messages(history)))
+
+
+def test_runner_log_fields(tmp_path):
+    from local_assistant.evaluation.repository_navigation.readiness import runner_log
+
+    log = tmp_path / "server.log"
+    log.write_text("OLLAMA_NUM_PARALLEL:1 ...\nListening on 127.0.0.1:11434 (version 0.40.16)\n"
+                   "n_seq_max             = 1\nn_ctx_seq             = 4096\n")
+    assert observed_context(log, 0, 4096) == 4096
+    with pytest.raises(RuntimeError):
+        observed_context(log, 0, CAP)
+    report = runner_log(log, "0.40.16")
+    assert report["ready"] and report["context_fields"] == ["n_ctx_seq"]
+    assert report["path_sha256"] == digest(str(log.resolve()).encode())
+    assert not runner_log(log, "0.40.17")["ready"]
+    assert not runner_log(log, None)["ready"]
+    assert not runner_log(tmp_path / "absent.log", "0.40.16")["ready"]
+    log.write_text("OLLAMA_NUM_PARALLEL:2\n(version 0.40.16)\nn_seq_max = 1\nn_ctx_seq = 4096\n")
+    assert not runner_log(log, "0.40.16")["ready"]
+    log.write_text("OLLAMA_NUM_PARALLEL:1\n(version 0.40.16)\n")
+    assert not runner_log(log, "0.40.16")["ready"]
+
+
+def scripted_runtime(benchmark, monkeypatch, tmp_path, fault=None):
+    """Replace the image check, installation check, client, and grader with scripts."""
+    models = benchmark.freeze["model_limit_evidence"]["models"]
+    log = tmp_path / "runner.log"
+    log.write_text("server started\n")
+    calls = []
+    scripts = {model: iter([SEARCH] * 7 + [FINISH]) for model in models}
+    record = "n_seq_max = 1\nn_ctx_seq = {}\n"
+
+    def endpoint(_base_url, path, **_kwargs):
+        if path == "/api/version":
+            return {"version": "0.40.21" if fault == "version_change" else VERSION}
+        assert path == "/api/ps"
+        return {"models": []}
+
+    def build(config, name, *, installed, metadata, num_predict):
+        assert config["execution"]["num_ctx"] == CAP and config["execution"]["keep_alive"] == 0
+
+        class Client:
+            def invoke(self, messages):
+                calls.append((name, num_predict))
+                if fault == "log_rewrite":
+                    log.write_text("rotated in place, then regrown past the old size\n" * 4)
+                with log.open("a") as stream:
+                    stream.write(record.format(4096 if fault == "context_clamp" else CAP))
+                    if fault == "second_load":
+                        stream.write(record.format(CAP))
+                tokens = synthetic_count(None, render(name, as_wire(messages)))
+                content = next(scripts[name]).content if num_predict == 128 else "scripted"
+                return AIMessage(content=content, response_metadata={
+                    "done_reason": "stop", "eval_count": 1,
+                    "prompt_eval_count": tokens + (33 if fault == "prompt_drift" else 0),
+                })
+
+        return Client()
+
+    def grade(_benchmark, implementation):
+        done = implementation["status"] == "completed"
+        return {"behavior": "pass" if done else "ungraded", "combined": done}
+
+    monkeypatch.setattr(context_amendment, "token_count", synthetic_count)
+    monkeypatch.setattr(experiment, "request_json", endpoint)
+    monkeypatch.setattr(experiment.subprocess, "run",
+                        lambda *_a, **_k: SimpleNamespace(stdout=experiment.IMAGE + "\n"))
+    monkeypatch.setattr(experiment, "ensure_model_installed",
+                        lambda _config, model: {model: models[model]["digest"]})
+    monkeypatch.setattr(experiment, "build_chat_model", build)
+    monkeypatch.setattr(experiment, "grade_implementation", grade)
+    return log, calls
+
+
+def test_amended_matrix_through_the_scored_entry_path(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    with pytest.raises(ValueError, match="runtime version"):
+        run_matrix(benchmark, config, log, StubAmendment(record))
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    summary = report["summary"]
+    assert summary["navigation_attempts"] == 16 and summary["implementation_attempts"] == 4
+    assert summary["complete_experiment"] and summary["task_successes"] == 4
+    assert report["shared_num_ctx"] == CAP and report["amendment_sha256"] == APPROVAL_SHA256
+    assert sorted(reserve for _, reserve in calls) == [128] * 16 + [1024] * 4
+    telemetry = [item for arm in report["arms"] for item in arm["telemetry"]]
+    assert len(telemetry) == 20
+    assert {item["observed_context"] for item in telemetry} == {CAP}
+    assert {item["preflight"]["policy"] for item in telemetry} == {record["id"]}
+    assert all(item["prompt_tokens"] == item["preflight"]["offline_prompt_tokens"] for item in telemetry)
+    offsets = [item["log_offset"] for item in telemetry]
+    assert offsets == sorted(set(offsets))  # each call is checked against its own new bytes
+    for arm in report["arms"]:
+        # The request the responder assembled is the request that was preflighted.
+        assert arm["telemetry"][-1]["preflight"]["sha256"] == arm["implementation"]["preflight"]["sha256"]
+        assert arm["implementation"]["messages"] == benchmark.final(arm["condition"], arm["navigation"])[0]
+    for arm in report["arms"]:
+        assert arm["implementation"]["preflight"]["cap"] == CAP
+    assert config["execution"]["num_ctx"] == 4096
+
+
+@pytest.mark.parametrize("fault", ["prompt_drift", "context_clamp", "second_load", "log_rewrite"])
+def test_runtime_disagreement_stops_without_replacement(benchmark, record, monkeypatch, tmp_path, fault):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path, fault)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    summary = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)["summary"]
+    assert len(calls) == 1
+    assert summary["implementation_attempts"] == 1 and not summary["complete_experiment"]
+    assert summary["implementation_statuses"] == {"infrastructure_incomplete": 1, "blocked": 3}
+    assert summary["graded_arms"] == 0 and summary["task_successes"] == 0
+
+
+def test_changed_runtime_spends_no_call(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path, "version_change")
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    summary = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)["summary"]
+    assert calls == [] and summary["implementation_attempts"] == 0
+    assert summary["implementation_statuses"] == {"infrastructure_incomplete": 1, "blocked": 3}
+    assert summary["implementation_completion_over_attempted"] is None
+    assert summary["implementation_completion_over_planned"] == {"numerator": 0, "denominator": 4}
+
+
+def test_resident_model_blocks_before_a_call(monkeypatch):
+    replies = {"/api/version": {"version": VERSION}, "/api/ps": {"models": [{"name": "other"}]}}
+    monkeypatch.setattr(experiment, "request_json", lambda _base, path, **_k: replies[path])
+    with pytest.raises(RuntimeError, match="resident"):
+        runtime_idle("http://127.0.0.1:11434", VERSION, wait=0)
+    replies["/api/ps"] = {"models": []}
+    runtime_idle("http://127.0.0.1:11434", VERSION, wait=0)
+    with pytest.raises(RuntimeError, match="version"):
+        runtime_idle("http://127.0.0.1:11434", "0.40.21", wait=0)
+
+
+def test_log_mark_detects_replacement(tmp_path):
+    log = tmp_path / "server.log"
+    log.write_text("line one\nline two\n")
+    mark = log_mark(log)
+    with log.open("a") as stream:
+        stream.write("n_seq_max = 1\nn_ctx_seq = 5126\n")
+    log_intact(log, mark)
+    assert observed_context(log, mark["offset"], CAP, single=True) == CAP
+    with log.open("a") as stream:
+        stream.write("n_seq_max = 1\nn_ctx_seq = 8192\n")
+    with pytest.raises(RuntimeError, match="more than one"):
+        observed_context(log, mark["offset"], CAP, single=True)
+    log.write_text("copied away and truncated, then regrown well past the old size\n" * 3)
+    with pytest.raises(RuntimeError, match="rotated or truncated"):
+        log_intact(log, mark)
+    log.write_text("x")
+    with pytest.raises(RuntimeError, match="rotated or truncated"):
+        log_intact(log, mark)
+
+
+def test_failing_preflight_keeps_the_arms_already_run(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+
+    def breaks_on_fourth_decision(metadata, rendered):
+        if rendered.count("<|im_start|>assistant") >= 4:
+            raise ValueError("tokenizer helper failed")
+        return synthetic_count(metadata, rendered)
+
+    monkeypatch.setattr(context_amendment, "token_count", breaks_on_fourth_decision)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    first, second = report["arms"][:2]
+    assert first["implementation"]["status"] == "completed"
+    assert second["navigation"]["status"] == "infrastructure_incomplete"
+    assert second["navigation"]["decisions"] == 3 and len(second["telemetry"]) == 3
+    assert second["navigation"]["ledger"][-1] == {
+        "decision": 4, "preflight": None, "stage": "preflight", "error": "ValueError",
+    }
+    assert second["implementation"] == {"status": "blocked", "reason": "navigation_incomplete", "attempted": False}
+    assert len(calls) == 4
+    summary = report["summary"]
+    assert summary["navigation_attempts"] == 3 and summary["implementation_attempts"] == 1
+    assert summary["implementation_statuses"] == {"completed": 1, "blocked": 3}
+
+
+def test_rejected_extraction_is_summarised_not_fatal(benchmark):
+    # Regression for scored run 001: a reply the extractor rejects has no verdict to index.
+    from local_assistant.evaluation.repository_navigation.experiment import completion_report
+    from local_assistant.evaluation.repository_navigation.grader import grade, grade_implementation
+
+    rejected = grade(benchmark, "Here is my change, described in prose only.")
+    assert rejected["extraction"] == "rejected" and rejected["combined"] is False
+    arms = [{"implementation": {"status": "completed", "attempted": True},
+             "grade": grade_implementation(benchmark, {"status": "completed", "response": "no code blocks"})}
+            for _ in range(4)]
+    summary = completion_report(arms)
+    assert summary["complete_experiment"] and summary["graded_arms"] == 0 and summary["task_successes"] == 0
+    assert completion_report([{"implementation": {"status": "completed", "attempted": True},
+                               "grade": {"behavior": "ungraded"}}])["task_successes"] == 0
+
+
+def test_real_grader_on_unusable_replies_keeps_every_arm(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    monkeypatch.undo()  # restore the real grader, then re-apply the scripted runtime without it
+    from local_assistant.evaluation.repository_navigation import grader as real_grader
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    monkeypatch.setattr(experiment, "grade_implementation", real_grader.grade_implementation)
+    seen = []
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION, checkpoint=lambda arms: seen.append(len(arms)))
+    assert seen == [1, 2, 3, 4] and len(calls) == 20
+    assert {arm["grade"]["extraction"] for arm in report["arms"]} == {"rejected"}
+    assert report["summary"]["complete_experiment"] and report["summary"]["graded_arms"] == 0
+
+
+def test_grader_fault_keeps_the_generation_record(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+
+    def broken(_benchmark, _implementation):
+        raise KeyError("combined")
+
+    monkeypatch.setattr(experiment, "grade_implementation", broken)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    first = report["arms"][0]
+    assert first["implementation"]["status"] == "completed" and first["implementation"]["response"] == "scripted"
+    assert first["grade"]["execution_status"] == "infrastructure_failure" and first["grade"]["reason"] == "KeyError"
+    assert len(calls) == 1 and report["summary"]["implementation_statuses"] == {"completed": 1, "blocked": 3}
+
+
+def test_entry_point_keeps_arms_when_the_run_fails_late(benchmark, monkeypatch, tmp_path):
+    allowed = ROOT / "work/local/repository-navigation" / f"pytest-{tmp_path.name}"
+    log = tmp_path / "runner.log"
+    log.write_text("")
+    readiness = {
+        "status": "go", "freeze_sha256": digest((FIXTURES / "freeze.json").read_bytes()),
+        "model_digests": {name: spec["digest"] for name, spec in
+                          benchmark.freeze["model_limit_evidence"]["models"].items()},
+        "amendment_sha256": APPROVAL_SHA256, "shared_num_ctx": CAP,
+        "runner_log_path_sha256": digest(str(log.resolve()).encode()),
+        "gates": {"template": True, "fake_transport": True, "memory": True, "runner_log": True},
+        "runtime": {"version": VERSION}, "models": {"m": {"memory": {"estimated_required_free_mib": 1}}},
+    }
+    path = tmp_path / "readiness.json"
+    path.write_text(json.dumps(readiness))
+    arm = {"model": "m", "condition": "A", "implementation": {"status": "completed", "response": "kept"}}
+
+    def fails_late(*_args):
+        _args[-1]([arm])
+        raise KeyError("late")
+
+    monkeypatch.setattr(experiment, "run_matrix", fails_late)
+    monkeypatch.setattr(experiment, "runtime_gate", lambda *_a: {"version": VERSION})
+    monkeypatch.setattr(experiment, "load_effective_config", lambda: {"base_url": "http://127.0.0.1:11434"})
+    try:
+        code = experiment.main([
+            "--readiness", str(path), "--readiness-sha256", digest(path.read_bytes()),
+            "--runner-log", str(log), "--output", str(allowed / "out.json"),
+            "--context-amendment-1", "--model-root", str(tmp_path), "--approve-inference",
+        ])
+        assert code == 1
+        report = json.loads((allowed / "out.json").read_text())
+        assert report["status"] == "blocked" and report["reason"] == "KeyError" and report["arms"] == [arm]
+        assert json.loads((allowed / "out.arms.json").read_text()) == {"arms": [arm]}
+    finally:
+        import shutil as cleanup
+        cleanup.rmtree(allowed, ignore_errors=True)
+
+
+def test_entry_point_gates(benchmark, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(experiment, "run_matrix",
+                        lambda *_a, **_k: pytest.fail("a gate must precede any model call"))
+    log = tmp_path / "runner.log"
+    log.write_text("")
+    go = {
+        "status": "go", "freeze_sha256": digest((FIXTURES / "freeze.json").read_bytes()),
+        "model_digests": {name: spec["digest"] for name, spec in
+                          benchmark.freeze["model_limit_evidence"]["models"].items()},
+        "amendment_sha256": APPROVAL_SHA256, "shared_num_ctx": CAP,
+        "runner_log_path_sha256": digest(str(log.resolve()).encode()),
+        "gates": {"template": True, "fake_transport": True, "memory": True, "runner_log": True},
+        "runtime": {"version": VERSION, "loaded_models": 0},
+        "models": {"qwen3:8b": {"memory": {"estimated_required_free_mib": 6984.1}},
+                   "qwen2.5-coder:7b": {"memory": {"estimated_required_free_mib": 6026.5}}},
+    }
+    amended = ["--context-amendment-1", "--model-root", str(tmp_path)]
+    live = {"version": VERSION, "models": [], "used_mib": 228}
+    monkeypatch.setattr(experiment, "request_json", lambda _base, path, **_k: (
+        {"version": live["version"]} if path == "/api/version" else {"models": live["models"]}))
+    monkeypatch.setattr(experiment, "gpu_free_mib", lambda: 8188 - live["used_mib"])
+    monkeypatch.setattr(experiment, "load_effective_config",
+                        lambda: json.loads((ROOT / "config/model_roles.example.yaml").read_text()))
+
+    # Inside the allowed evidence directory, but a gate must stop before anything is created.
+    allowed = ROOT / "work/local/repository-navigation" / f"pytest-{tmp_path.name}" / "out.json"
+
+    def run(readiness, extra, runner=log, sha=None, output=tmp_path / "out.json"):
+        path = tmp_path / "readiness.json"
+        path.write_text(json.dumps(readiness))
+        if "--context-amendment-1" in extra:
+            extra = [*extra, "--readiness-sha256", sha or digest(path.read_bytes())]
+        return experiment.main(["--readiness", str(path), "--runner-log", str(runner),
+                                "--output", str(output), *extra])
+
+    blocked = [
+        (go, ["--approve-inference"], log),  # amended clearance cannot open the parent path
+        ({**go, "amendment_sha256": None}, amended + ["--approve-inference"], log),
+        ({**go, "shared_num_ctx": 22830}, amended + ["--approve-inference"], log),
+        ({**go, "status": "no_go"}, amended + ["--approve-inference"], log),
+        ({**go, "gates": {**go["gates"], "memory": False}}, amended + ["--approve-inference"], log),
+        (go, amended + ["--approve-inference"], tmp_path / "other.log"),
+    ]
+    for readiness, extra, runner in blocked:
+        assert run(readiness, extra, runner) == 2
+        assert json.loads(capsys.readouterr().out) == {
+            "status": "blocked", "reason": "readiness_gate", "generation_calls": 0,
+        }
+    # Approval names the exact evidence bytes.
+    assert run(go, amended + ["--approve-inference"], sha="0" * 64) == 2
+    assert json.loads(capsys.readouterr().out)["reason"] == "readiness_gate"
+    with pytest.raises(SystemExit):
+        run(go, amended)  # a passing clearance still needs explicit approval
+    capsys.readouterr()
+    # With approval, the live runtime must still match what the clearance recorded.
+    for change, detail in (
+        ({"version": "0.40.21"}, "runtime version differs from the clearance"),
+        ({"models": [{"name": "other"}]}, "a model is resident before a scored call"),
+        ({"used_mib": 8188 - 6984}, "free GPU memory is below the clearance estimate"),
+    ):
+        before = dict(live)
+        live.update(change)
+        assert run(go, amended + ["--approve-inference"], output=allowed) == 2
+        assert json.loads(capsys.readouterr().out) == {
+            "status": "blocked", "reason": "runtime_gate", "detail": detail, "generation_calls": 0,
+        }
+        live.update(before)
+    assert not (tmp_path / "out.json").exists() and not allowed.parent.exists()
+
+
+@needs_models
+def test_pinned_tokenizers_fit_the_approved_cap(benchmark, tmp_path):
+    from local_assistant.evaluation.repository_navigation.readiness import audit
+
+    log = tmp_path / "server.log"
+    log.write_text("OLLAMA_NUM_PARALLEL:1\n(version 0.0.0)\nn_seq_max = 1\nn_ctx_seq = 4096\n")
+    amendment = ContextAmendment.load(ROOT, Path(MODEL_ROOT))
+    result = audit(Path(MODEL_ROOT), 7960, 8188, amendment, log, "0.0.0", 0)
+    assert result["status"] == "go" and result["shared_num_ctx"] == CAP
+    assert result["inference_authorized"] is False and result["generation_calls"] == 0
+    required = {name: {label: row["required"] for label, row in model["requests"].items()}
+                for name, model in result["models"].items()}
+    # The attainable worst case leaves no slack beyond the approved allowance.
+    assert required["qwen3:8b"]["eighth_navigation"] == CAP
+    assert required["qwen2.5-coder:7b"]["eighth_navigation"] == CAP - 8
+    for model in result["models"].values():
+        for row in model["requests"].values():
+            assert row["wire"]["num_ctx"] == CAP and row["wire"]["requests"] == 1
+            assert row["runtime_parity_allowance"] == 32
+    busy = audit(Path(MODEL_ROOT), 7960, 8188, amendment, log, "0.0.0", 1)
+    assert busy["status"] == "no_go" and busy["reason"] == "failed_gates:memory"
+
+
+@needs_models
+def test_pinned_twenty_call_matrix_at_the_approved_cap(benchmark):
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    models = benchmark.freeze["model_limit_evidence"]["models"]
+    result = scripted_matrix(
+        benchmark, config,
+        {model: [SEARCH] * 7 + [FINISH, RuntimeError()] for model in models},
+        {(model, arm): Reply("scripted") for model in models for arm in ("A", "B")},
+        ContextAmendment.load(ROOT, Path(MODEL_ROOT)),
+    )
+    assert sum(arm["navigation"]["decisions"] for arm in result.values()) == 16
+    assert sum(arm["implementation"]["status"] == "completed" for arm in result.values()) == 4
+    assert {arm["implementation"]["preflight"]["cap"] for arm in result.values()} == {CAP}
+    worst = max(item["preflight"]["required"] for arm in result.values()
+                for item in (arm["navigation"].get("ledger") or []))
+    assert worst == CAP
+    assert config["execution"]["num_ctx"] == 4096

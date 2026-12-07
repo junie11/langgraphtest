@@ -1,0 +1,37 @@
+{
+  "name": "Example insurer policy screening criteria - customize before use",
+  "provisional": true,
+  "routine_keywords": [
+    "annual wellness",
+    "wellness exam",
+    "routine exam",
+    "vaccination",
+    "vaccine",
+    "rabies",
+    "flea prevention",
+    "tick prevention",
+    "heartworm prevention",
+    "nail trim",
+    "grooming"
+  ],
+  "potentially_non_routine_keywords": [
+    "emergency",
+    "urgent",
+    "illness",
+    "injury",
+    "sick visit",
+    "surgery",
+    "hospitalization",
+    "x-ray",
+    "radiograph",
+    "ultrasound",
+    "bloodwork",
+    "diagnostic",
+    "biopsy",
+    "anesthesia",
+    "treatment",
+    "prescription",
+    "medication"
+  ],
+  "notes": "Replace these examples with terms derived from the actual policy. Coverage remains subject to insurer review, exclusions, deductibles, waiting periods, and pre-existing-condition rules."
+}

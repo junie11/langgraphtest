@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "repository-navigation-v1-context-amendment-1",
+  "status": "approved_context_only",
+  "approved_proposal_sha256": "29fff7c9ff5b43cfdfe6269822b215eec230acd9cd139ff959ec033af1df716f",
+  "parent_freeze_sha256": "6798a6e3da9a4792e4dc58199166e9d3d447f39877e83dca9b96e7478b2bac2a",
+  "shared_num_ctx": 5126,
+  "offline_request_plus_reserve_upper_bound": 5094,
+  "runtime_parity_allowance": 32,
+  "inference_authorized": false
+}

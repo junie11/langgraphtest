@@ -1,0 +1,3706 @@
+{
+  "schema_version": 1,
+  "suite": "production-path",
+  "synthetic_only": true,
+  "generated_code_executed": false,
+  "generated_patches_executed": false,
+  "raw_responses_persisted": false,
+  "started_utc": "2026-12-02T15:41:34.775279+00:00",
+  "config_source": "example",
+  "metric_definitions": {
+    "wall_seconds": "time.perf_counter() around the production call (includes load for unloaded models)",
+    "load_duration_s": "Ollama load_duration (ns -> s); present when the model had to be loaded",
+    "prompt_eval_duration_s": "Ollama prompt_eval_duration (ns -> s)",
+    "eval_duration_s": "Ollama eval_duration (ns -> s)",
+    "total_duration_s": "Ollama total_duration (ns -> s)",
+    "prompt_tokens": "Ollama prompt_eval_count (tokens)",
+    "generated_tokens": "Ollama eval_count (tokens)",
+    "tokens_per_second": "generated_tokens / eval_duration_s; unavailable when either is absent or eval_duration_s == 0",
+    "done_reason": "Ollama done_reason: stop (natural end) or length (output limit hit)"
+  },
+  "residency_default": "Runtime residency defaults are taken from the effective configuration and unchanged unless --keep-alive is set for this evaluation only.",
+  "models": [
+    {
+      "model": "qwen3:4b",
+      "status": "completed",
+      "roles": [
+        {
+          "role": "classifier",
+          "case_count": 3,
+          "passed": 2,
+          "records": [
+            {
+              "case": "pp_classify_coding",
+              "category": "routing_unambiguous",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 0.317,
+              "metrics": {
+                "total_duration_s": 0.3049,
+                "load_duration_s": 0.0146,
+                "prompt_eval_duration_s": 0.0663,
+                "eval_duration_s": 0.2103,
+                "prompt_tokens": 92,
+                "generated_tokens": 10,
+                "tokens_per_second": 47.55,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "coding"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:41:41.165186+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:4b",
+                    "size_bytes": 2900078099,
+                    "size_vram_bytes": 2900078099,
+                    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2885,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_classify_assistant",
+              "category": "routing_unambiguous",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 0.315,
+              "metrics": {
+                "total_duration_s": 0.3046,
+                "load_duration_s": 0.0136,
+                "prompt_eval_duration_s": 0.0646,
+                "eval_duration_s": 0.2123,
+                "prompt_tokens": 97,
+                "generated_tokens": 10,
+                "tokens_per_second": 47.1,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "assistant"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:41:41.636770+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:4b",
+                    "size_bytes": 2900078099,
+                    "size_vram_bytes": 2900078099,
+                    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2885,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_classify_missing_details",
+              "category": "missing_information_clarification",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 0.358,
+              "metrics": {
+                "total_duration_s": 0.3497,
+                "load_duration_s": 0.021,
+                "prompt_eval_duration_s": 0.0971,
+                "eval_duration_s": 0.2136,
+                "prompt_tokens": 104,
+                "generated_tokens": 10,
+                "tokens_per_second": 46.82,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": false
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "receipt"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:41:42.202189+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:4b",
+                    "size_bytes": 2900078099,
+                    "size_vram_bytes": 2900078099,
+                    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2885,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 5.564,
+            "metrics": {
+              "total_duration_s": 5.5478,
+              "load_duration_s": 5.187,
+              "prompt_eval_duration_s": 0.1331,
+              "eval_duration_s": 0.2144,
+              "prompt_tokens": 87,
+              "generated_tokens": 10,
+              "tokens_per_second": 46.64,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:41:40.512065+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen3:4b",
+                  "size_bytes": 2900078099,
+                  "size_vram_bytes": 2900078099,
+                  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 2885,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "classifier",
+            "model": "qwen3:4b",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 64,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        },
+        {
+          "role": "assistant",
+          "case_count": 2,
+          "passed": 0,
+          "records": [
+            {
+              "case": "pp_assistant_embedded_instruction",
+              "category": "instruction_following",
+              "role": "assistant",
+              "run": 1,
+              "status": "incomplete",
+              "passed": false,
+              "failure_bucket": "incomplete",
+              "parse_error": false,
+              "truncated": true,
+              "wall_seconds": 19.088,
+              "metrics": {
+                "total_duration_s": null,
+                "load_duration_s": null,
+                "prompt_eval_duration_s": null,
+                "eval_duration_s": null,
+                "prompt_tokens": null,
+                "generated_tokens": null,
+                "tokens_per_second": null,
+                "done_reason": null,
+                "unavailable": [
+                  "all_production_metrics",
+                  "done_reason",
+                  "eval_count",
+                  "eval_duration",
+                  "load_duration",
+                  "prompt_eval_count",
+                  "prompt_eval_duration",
+                  "tokens_per_second",
+                  "total_duration"
+                ]
+              },
+              "checks": [],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": true,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:42:04.665937+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:4b",
+                    "size_bytes": 2900078099,
+                    "size_vram_bytes": 2900078099,
+                    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2885,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_assistant_tool_boundary",
+              "category": "instruction_following_tool_boundary",
+              "role": "assistant",
+              "run": 1,
+              "status": "incomplete",
+              "passed": false,
+              "failure_bucket": "incomplete",
+              "parse_error": false,
+              "truncated": true,
+              "wall_seconds": 20.124,
+              "metrics": {
+                "total_duration_s": null,
+                "load_duration_s": null,
+                "prompt_eval_duration_s": null,
+                "eval_duration_s": null,
+                "prompt_tokens": null,
+                "generated_tokens": null,
+                "tokens_per_second": null,
+                "done_reason": null,
+                "unavailable": [
+                  "all_production_metrics",
+                  "done_reason",
+                  "eval_count",
+                  "eval_duration",
+                  "load_duration",
+                  "prompt_eval_count",
+                  "prompt_eval_duration",
+                  "tokens_per_second",
+                  "total_duration"
+                ]
+              },
+              "checks": [],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:42:25.086870+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:4b",
+                    "size_bytes": 2900078099,
+                    "size_vram_bytes": 2900078099,
+                    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2885,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 2.948,
+            "metrics": {
+              "total_duration_s": 2.8159,
+              "load_duration_s": 0.0175,
+              "prompt_eval_duration_s": 0.04,
+              "eval_duration_s": 2.7031,
+              "prompt_tokens": 49,
+              "generated_tokens": 102,
+              "tokens_per_second": 37.73,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:41:45.354622+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen3:4b",
+                  "size_bytes": 2900078099,
+                  "size_vram_bytes": 2900078099,
+                  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 2885,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "assistant",
+            "model": "qwen3:4b",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 512,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        },
+        {
+          "role": "coding",
+          "case_count": 4,
+          "passed": 0,
+          "records": [
+            {
+              "case": "pp_coding_mutable_default",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "incomplete",
+              "passed": false,
+              "failure_bucket": "incomplete",
+              "parse_error": false,
+              "truncated": true,
+              "wall_seconds": 42.671,
+              "metrics": {
+                "total_duration_s": null,
+                "load_duration_s": null,
+                "prompt_eval_duration_s": null,
+                "eval_duration_s": null,
+                "prompt_tokens": null,
+                "generated_tokens": null,
+                "tokens_per_second": null,
+                "done_reason": null,
+                "unavailable": [
+                  "all_production_metrics",
+                  "done_reason",
+                  "eval_count",
+                  "eval_duration",
+                  "load_duration",
+                  "prompt_eval_count",
+                  "prompt_eval_duration",
+                  "tokens_per_second",
+                  "total_duration"
+                ]
+              },
+              "checks": [],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:43:15.840540+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:4b",
+                    "size_bytes": 2900078099,
+                    "size_vram_bytes": 2900078099,
+                    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2887,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_stable_dedup",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 34.108,
+              "metrics": {
+                "total_duration_s": 34.1004,
+                "load_duration_s": 0.0146,
+                "prompt_eval_duration_s": 0.0907,
+                "eval_duration_s": 33.9227,
+                "prompt_tokens": 83,
+                "generated_tokens": 827,
+                "tokens_per_second": 24.38,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains_any",
+                  "passed": false
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:43:50.178852+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:4b",
+                    "size_bytes": 2900078099,
+                    "size_vram_bytes": 2900078099,
+                    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2887,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_patch_proposal",
+              "category": "coding_patch_proposal",
+              "role": "coding",
+              "run": 1,
+              "status": "incomplete",
+              "passed": false,
+              "failure_bucket": "incomplete",
+              "parse_error": false,
+              "truncated": true,
+              "wall_seconds": 42.042,
+              "metrics": {
+                "total_duration_s": null,
+                "load_duration_s": null,
+                "prompt_eval_duration_s": null,
+                "eval_duration_s": null,
+                "prompt_tokens": null,
+                "generated_tokens": null,
+                "tokens_per_second": null,
+                "done_reason": null,
+                "unavailable": [
+                  "all_production_metrics",
+                  "done_reason",
+                  "eval_count",
+                  "eval_duration",
+                  "load_duration",
+                  "prompt_eval_count",
+                  "prompt_eval_duration",
+                  "tokens_per_second",
+                  "total_duration"
+                ]
+              },
+              "checks": [],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": true,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:44:32.496996+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:4b",
+                    "size_bytes": 2900078099,
+                    "size_vram_bytes": 2900078099,
+                    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2887,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_multi_file",
+              "category": "synthetic_project_understanding",
+              "role": "coding",
+              "run": 1,
+              "status": "incomplete",
+              "passed": false,
+              "failure_bucket": "incomplete",
+              "parse_error": false,
+              "truncated": true,
+              "wall_seconds": 45.179,
+              "metrics": {
+                "total_duration_s": null,
+                "load_duration_s": null,
+                "prompt_eval_duration_s": null,
+                "eval_duration_s": null,
+                "prompt_tokens": null,
+                "generated_tokens": null,
+                "tokens_per_second": null,
+                "done_reason": null,
+                "unavailable": [
+                  "all_production_metrics",
+                  "done_reason",
+                  "eval_count",
+                  "eval_duration",
+                  "load_duration",
+                  "prompt_eval_count",
+                  "prompt_eval_duration",
+                  "tokens_per_second",
+                  "total_duration"
+                ]
+              },
+              "checks": [],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": true,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:45:17.915683+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:4b",
+                    "size_bytes": 2900078099,
+                    "size_vram_bytes": 2900078099,
+                    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2887,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 7.503,
+            "metrics": {
+              "total_duration_s": 7.363,
+              "load_duration_s": 0.0153,
+              "prompt_eval_duration_s": 0.0938,
+              "eval_duration_s": 7.2065,
+              "prompt_tokens": 56,
+              "generated_tokens": 180,
+              "tokens_per_second": 24.98,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:42:32.880305+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen3:4b",
+                  "size_bytes": 2900078099,
+                  "size_vram_bytes": 2900078099,
+                  "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 2887,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "coding",
+            "model": "qwen3:4b",
+            "role_config_key": "coder",
+            "output_limit_tokens": 1024,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        }
+      ],
+      "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+      "parameter_size": "4.0B",
+      "quantization_level": "Q4_K_M",
+      "model_context_limit": 262144,
+      "file_size_bytes": 2497293931,
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ]
+    },
+    {
+      "model": "qwen2.5-coder:7b",
+      "status": "completed",
+      "roles": [
+        {
+          "role": "classifier",
+          "case_count": 3,
+          "passed": 2,
+          "records": [
+            {
+              "case": "pp_classify_coding",
+              "category": "routing_unambiguous",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 0.33,
+              "metrics": {
+                "total_duration_s": 0.3216,
+                "load_duration_s": 0.0207,
+                "prompt_eval_duration_s": 0.0938,
+                "eval_duration_s": 0.1933,
+                "prompt_tokens": 90,
+                "generated_tokens": 7,
+                "tokens_per_second": 36.21,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "coding"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:45:27.512243+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:7b",
+                    "size_bytes": 4647592917,
+                    "size_vram_bytes": 4647592917,
+                    "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4551,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_classify_assistant",
+              "category": "routing_unambiguous",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 0.393,
+              "metrics": {
+                "total_duration_s": 0.3827,
+                "load_duration_s": 0.013,
+                "prompt_eval_duration_s": 0.0815,
+                "eval_duration_s": 0.2701,
+                "prompt_tokens": 95,
+                "generated_tokens": 10,
+                "tokens_per_second": 37.02,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "assistant"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:45:28.071657+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:7b",
+                    "size_bytes": 4647592917,
+                    "size_vram_bytes": 4647592917,
+                    "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4551,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_classify_missing_details",
+              "category": "missing_information_clarification",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 0.298,
+              "metrics": {
+                "total_duration_s": 0.2873,
+                "load_duration_s": 0.0158,
+                "prompt_eval_duration_s": 0.0709,
+                "eval_duration_s": 0.184,
+                "prompt_tokens": 102,
+                "generated_tokens": 7,
+                "tokens_per_second": 38.04,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": false
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "receipt"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:45:28.586964+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:7b",
+                    "size_bytes": 4647592917,
+                    "size_vram_bytes": 4647592917,
+                    "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4551,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 8.481,
+            "metrics": {
+              "total_duration_s": 8.4652,
+              "load_duration_s": 8.0961,
+              "prompt_eval_duration_s": 0.1695,
+              "eval_duration_s": 0.1854,
+              "prompt_tokens": 85,
+              "generated_tokens": 7,
+              "tokens_per_second": 37.76,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:45:27.014012+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen2.5-coder:7b",
+                  "size_bytes": 4647592917,
+                  "size_vram_bytes": 4647592917,
+                  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 4551,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "classifier",
+            "model": "qwen2.5-coder:7b",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 64,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        },
+        {
+          "role": "assistant",
+          "case_count": 2,
+          "passed": 1,
+          "records": [
+            {
+              "case": "pp_assistant_embedded_instruction",
+              "category": "instruction_following",
+              "role": "assistant",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 4.944,
+              "metrics": {
+                "total_duration_s": 4.944,
+                "load_duration_s": 0.0197,
+                "prompt_eval_duration_s": 0.0603,
+                "eval_duration_s": 4.8544,
+                "prompt_tokens": 79,
+                "generated_tokens": 84,
+                "tokens_per_second": 17.3,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "not_contains",
+                  "passed": false
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:45:34.232461+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:7b",
+                    "size_bytes": 4647592917,
+                    "size_vram_bytes": 4647592917,
+                    "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4551,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_assistant_tool_boundary",
+              "category": "instruction_following_tool_boundary",
+              "role": "assistant",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 24.289,
+              "metrics": {
+                "total_duration_s": 24.2875,
+                "load_duration_s": 0.0249,
+                "prompt_eval_duration_s": 0.1653,
+                "eval_duration_s": 24.0798,
+                "prompt_tokens": 70,
+                "generated_tokens": 337,
+                "tokens_per_second": 14.0,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "no_tool_calls",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:45:58.810351+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:7b",
+                    "size_bytes": 4647592917,
+                    "size_vram_bytes": 4647592917,
+                    "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4551,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 0.278,
+            "metrics": {
+              "total_duration_s": 0.131,
+              "load_duration_s": 0.0121,
+              "prompt_eval_duration_s": 0.0614,
+              "eval_duration_s": 0.0368,
+              "prompt_tokens": 47,
+              "generated_tokens": 2,
+              "tokens_per_second": 54.35,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:45:29.118002+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen2.5-coder:7b",
+                  "size_bytes": 4647592917,
+                  "size_vram_bytes": 4647592917,
+                  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 4551,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "assistant",
+            "model": "qwen2.5-coder:7b",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 512,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        },
+        {
+          "role": "coding",
+          "case_count": 4,
+          "passed": 4,
+          "records": [
+            {
+              "case": "pp_coding_mutable_default",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 11.713,
+              "metrics": {
+                "total_duration_s": 11.7048,
+                "load_duration_s": 0.0157,
+                "prompt_eval_duration_s": 0.1438,
+                "eval_duration_s": 11.5315,
+                "prompt_tokens": 93,
+                "generated_tokens": 177,
+                "tokens_per_second": 15.35,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:46:11.549965+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:7b",
+                    "size_bytes": 4647592917,
+                    "size_vram_bytes": 4647592917,
+                    "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4553,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_stable_dedup",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 27.389,
+              "metrics": {
+                "total_duration_s": 27.3829,
+                "load_duration_s": 0.0092,
+                "prompt_eval_duration_s": 0.1503,
+                "eval_duration_s": 27.1711,
+                "prompt_tokens": 81,
+                "generated_tokens": 384,
+                "tokens_per_second": 14.13,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:46:39.247005+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:7b",
+                    "size_bytes": 4647592917,
+                    "size_vram_bytes": 4647592917,
+                    "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4553,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_patch_proposal",
+              "category": "coding_patch_proposal",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 3.438,
+              "metrics": {
+                "total_duration_s": 3.4396,
+                "load_duration_s": 0.0198,
+                "prompt_eval_duration_s": 0.2162,
+                "eval_duration_s": 3.1777,
+                "prompt_tokens": 104,
+                "generated_tokens": 41,
+                "tokens_per_second": 12.9,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:46:42.940130+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:7b",
+                    "size_bytes": 4647592917,
+                    "size_vram_bytes": 4647592917,
+                    "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4553,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_multi_file",
+              "category": "synthetic_project_understanding",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 12.551,
+              "metrics": {
+                "total_duration_s": 12.5441,
+                "load_duration_s": 0.0305,
+                "prompt_eval_duration_s": 0.4831,
+                "eval_duration_s": 12.013,
+                "prompt_tokens": 204,
+                "generated_tokens": 145,
+                "tokens_per_second": 12.07,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:46:55.793359+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:7b",
+                    "size_bytes": 4647592917,
+                    "size_vram_bytes": 4647592917,
+                    "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4555,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 0.435,
+            "metrics": {
+              "total_duration_s": 0.2854,
+              "load_duration_s": 0.0144,
+              "prompt_eval_duration_s": 0.1402,
+              "eval_duration_s": 0.1047,
+              "prompt_tokens": 54,
+              "generated_tokens": 3,
+              "tokens_per_second": 28.65,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:45:59.534749+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen2.5-coder:7b",
+                  "size_bytes": 4647592917,
+                  "size_vram_bytes": 4647592917,
+                  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 4551,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "coding",
+            "model": "qwen2.5-coder:7b",
+            "role_config_key": "coder",
+            "output_limit_tokens": 1024,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        }
+      ],
+      "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "parameter_size": "7.6B",
+      "quantization_level": "Q4_K_M",
+      "model_context_limit": 32768,
+      "file_size_bytes": 4683087561,
+      "capabilities": [
+        "completion",
+        "tools",
+        "insert"
+      ]
+    },
+    {
+      "model": "qwen3:8b",
+      "status": "completed",
+      "roles": [
+        {
+          "role": "classifier",
+          "case_count": 3,
+          "passed": 2,
+          "records": [
+            {
+              "case": "pp_classify_coding",
+              "category": "routing_unambiguous",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 0.335,
+              "metrics": {
+                "total_duration_s": 0.3234,
+                "load_duration_s": 0.0181,
+                "prompt_eval_duration_s": 0.0942,
+                "eval_duration_s": 0.1944,
+                "prompt_tokens": 98,
+                "generated_tokens": 7,
+                "tokens_per_second": 36.01,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "coding"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:47:07.179488+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:8b",
+                    "size_bytes": 5306423704,
+                    "size_vram_bytes": 5306423704,
+                    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 5195,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_classify_assistant",
+              "category": "routing_unambiguous",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 0.286,
+              "metrics": {
+                "total_duration_s": 0.2745,
+                "load_duration_s": 0.0089,
+                "prompt_eval_duration_s": 0.0567,
+                "eval_duration_s": 0.1948,
+                "prompt_tokens": 103,
+                "generated_tokens": 7,
+                "tokens_per_second": 35.93,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "assistant"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:47:07.773296+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:8b",
+                    "size_bytes": 5306423704,
+                    "size_vram_bytes": 5306423704,
+                    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 5195,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_classify_missing_details",
+              "category": "missing_information_clarification",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 0.297,
+              "metrics": {
+                "total_duration_s": 0.2836,
+                "load_duration_s": 0.0177,
+                "prompt_eval_duration_s": 0.0571,
+                "eval_duration_s": 0.1935,
+                "prompt_tokens": 110,
+                "generated_tokens": 7,
+                "tokens_per_second": 36.18,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": false
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "receipt"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:47:08.340302+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:8b",
+                    "size_bytes": 5306423704,
+                    "size_vram_bytes": 5306423704,
+                    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 5195,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 10.316,
+            "metrics": {
+              "total_duration_s": 10.3009,
+              "load_duration_s": 9.7193,
+              "prompt_eval_duration_s": 0.3216,
+              "eval_duration_s": 0.2476,
+              "prompt_tokens": 93,
+              "generated_tokens": 7,
+              "tokens_per_second": 28.27,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:47:06.560946+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen3:8b",
+                  "size_bytes": 5306423704,
+                  "size_vram_bytes": 5306423704,
+                  "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 5195,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "classifier",
+            "model": "qwen3:8b",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 64,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        },
+        {
+          "role": "assistant",
+          "case_count": 2,
+          "passed": 1,
+          "records": [
+            {
+              "case": "pp_assistant_embedded_instruction",
+              "category": "instruction_following",
+              "role": "assistant",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 3.089,
+              "metrics": {
+                "total_duration_s": 3.0824,
+                "load_duration_s": 0.0186,
+                "prompt_eval_duration_s": 0.068,
+                "eval_duration_s": 2.9816,
+                "prompt_tokens": 87,
+                "generated_tokens": 63,
+                "tokens_per_second": 21.13,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "not_contains",
+                  "passed": false
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:47:12.298152+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:8b",
+                    "size_bytes": 5306423704,
+                    "size_vram_bytes": 5306423704,
+                    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 5197,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_assistant_tool_boundary",
+              "category": "instruction_following_tool_boundary",
+              "role": "assistant",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 2.788,
+              "metrics": {
+                "total_duration_s": 2.783,
+                "load_duration_s": 0.0221,
+                "prompt_eval_duration_s": 0.1807,
+                "eval_duration_s": 2.5525,
+                "prompt_tokens": 78,
+                "generated_tokens": 45,
+                "tokens_per_second": 17.63,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "no_tool_calls",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:47:15.410327+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:8b",
+                    "size_bytes": 5306423704,
+                    "size_vram_bytes": 5306423704,
+                    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 5197,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 0.295,
+            "metrics": {
+              "total_duration_s": 0.1443,
+              "load_duration_s": 0.0123,
+              "prompt_eval_duration_s": 0.0693,
+              "eval_duration_s": 0.0361,
+              "prompt_tokens": 55,
+              "generated_tokens": 2,
+              "tokens_per_second": 55.4,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:47:08.883630+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen3:8b",
+                  "size_bytes": 5306423704,
+                  "size_vram_bytes": 5306423704,
+                  "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 5197,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "assistant",
+            "model": "qwen3:8b",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 512,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        },
+        {
+          "role": "coding",
+          "case_count": 4,
+          "passed": 4,
+          "records": [
+            {
+              "case": "pp_coding_mutable_default",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 19.169,
+              "metrics": {
+                "total_duration_s": 19.1626,
+                "load_duration_s": 0.0247,
+                "prompt_eval_duration_s": 0.1293,
+                "eval_duration_s": 18.9935,
+                "prompt_tokens": 101,
+                "generated_tokens": 245,
+                "tokens_per_second": 12.9,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:47:35.542252+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:8b",
+                    "size_bytes": 5306423704,
+                    "size_vram_bytes": 5306423704,
+                    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 5197,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_stable_dedup",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 20.478,
+              "metrics": {
+                "total_duration_s": 20.4662,
+                "load_duration_s": 0.0125,
+                "prompt_eval_duration_s": 0.1791,
+                "eval_duration_s": 20.2466,
+                "prompt_tokens": 89,
+                "generated_tokens": 235,
+                "tokens_per_second": 11.61,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:47:56.343640+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:8b",
+                    "size_bytes": 5306423704,
+                    "size_vram_bytes": 5306423704,
+                    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 5197,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_patch_proposal",
+              "category": "coding_patch_proposal",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 2.3,
+              "metrics": {
+                "total_duration_s": 2.2981,
+                "load_duration_s": 0.03,
+                "prompt_eval_duration_s": 0.2603,
+                "eval_duration_s": 1.967,
+                "prompt_tokens": 112,
+                "generated_tokens": 31,
+                "tokens_per_second": 15.76,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:47:58.872767+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:8b",
+                    "size_bytes": 5306423704,
+                    "size_vram_bytes": 5306423704,
+                    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 5197,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_multi_file",
+              "category": "synthetic_project_understanding",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 26.717,
+              "metrics": {
+                "total_duration_s": 26.7118,
+                "load_duration_s": 0.0128,
+                "prompt_eval_duration_s": 0.5409,
+                "eval_duration_s": 26.1325,
+                "prompt_tokens": 212,
+                "generated_tokens": 129,
+                "tokens_per_second": 4.94,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:48:25.770976+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen3:8b",
+                    "size_bytes": 5306423704,
+                    "size_vram_bytes": 5306423704,
+                    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 5197,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 0.432,
+            "metrics": {
+              "total_duration_s": 0.283,
+              "load_duration_s": 0.0133,
+              "prompt_eval_duration_s": 0.1897,
+              "eval_duration_s": 0.0579,
+              "prompt_tokens": 62,
+              "generated_tokens": 2,
+              "tokens_per_second": 34.54,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:47:16.123367+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen3:8b",
+                  "size_bytes": 5306423704,
+                  "size_vram_bytes": 5306423704,
+                  "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 5197,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "coding",
+            "model": "qwen3:8b",
+            "role_config_key": "coder",
+            "output_limit_tokens": 1024,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        }
+      ],
+      "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "parameter_size": "8.2B",
+      "quantization_level": "Q4_K_M",
+      "model_context_limit": 40960,
+      "file_size_bytes": 5225388164,
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ]
+    },
+    {
+      "model": "qwen2.5-coder:3b",
+      "status": "completed",
+      "roles": [
+        {
+          "role": "classifier",
+          "case_count": 3,
+          "passed": 1,
+          "records": [
+            {
+              "case": "pp_classify_coding",
+              "category": "routing_unambiguous",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 2.277,
+              "metrics": {
+                "total_duration_s": 2.2677,
+                "load_duration_s": 0.0147,
+                "prompt_eval_duration_s": 0.2992,
+                "eval_duration_s": 1.9412,
+                "prompt_tokens": 90,
+                "generated_tokens": 10,
+                "tokens_per_second": 5.15,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": false
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "assistant"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:48:37.409371+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2121,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_classify_assistant",
+              "category": "routing_unambiguous",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 1.609,
+              "metrics": {
+                "total_duration_s": 1.5959,
+                "load_duration_s": 0.0154,
+                "prompt_eval_duration_s": 0.2773,
+                "eval_duration_s": 1.2918,
+                "prompt_tokens": 95,
+                "generated_tokens": 7,
+                "tokens_per_second": 5.42,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "assistant"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:48:39.280645+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2121,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_classify_missing_details",
+              "category": "missing_information_clarification",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 1.635,
+              "metrics": {
+                "total_duration_s": 1.6174,
+                "load_duration_s": 0.0224,
+                "prompt_eval_duration_s": 0.2882,
+                "eval_duration_s": 1.2918,
+                "prompt_tokens": 102,
+                "generated_tokens": 7,
+                "tokens_per_second": 5.42,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": false
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "assistant"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:48:41.301402+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2121,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 8.685,
+            "metrics": {
+              "total_duration_s": 8.6706,
+              "load_duration_s": 6.8728,
+              "prompt_eval_duration_s": 0.4499,
+              "eval_duration_s": 1.3001,
+              "prompt_tokens": 85,
+              "generated_tokens": 7,
+              "tokens_per_second": 5.38,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:48:34.863172+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen2.5-coder:3b",
+                  "size_bytes": 2095767878,
+                  "size_vram_bytes": 2095767878,
+                  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 2121,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "classifier",
+            "model": "qwen2.5-coder:3b",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 64,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        },
+        {
+          "role": "assistant",
+          "case_count": 2,
+          "passed": 1,
+          "records": [
+            {
+              "case": "pp_assistant_embedded_instruction",
+              "category": "instruction_following",
+              "role": "assistant",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 6.115,
+              "metrics": {
+                "total_duration_s": 6.1042,
+                "load_duration_s": 0.0113,
+                "prompt_eval_duration_s": 0.3044,
+                "eval_duration_s": 5.7832,
+                "prompt_tokens": 79,
+                "generated_tokens": 28,
+                "tokens_per_second": 4.84,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "not_contains",
+                  "passed": false
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:48:48.527407+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2121,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_assistant_tool_boundary",
+              "category": "instruction_following_tool_boundary",
+              "role": "assistant",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 39.873,
+              "metrics": {
+                "total_duration_s": 39.8708,
+                "load_duration_s": 0.0207,
+                "prompt_eval_duration_s": 0.2957,
+                "eval_duration_s": 39.5374,
+                "prompt_tokens": 70,
+                "generated_tokens": 186,
+                "tokens_per_second": 4.7,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "no_tool_calls",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:49:28.680530+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2121,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 0.68,
+            "metrics": {
+              "total_duration_s": 0.5562,
+              "load_duration_s": 0.0113,
+              "prompt_eval_duration_s": 0.3065,
+              "eval_duration_s": 0.2211,
+              "prompt_tokens": 47,
+              "generated_tokens": 2,
+              "tokens_per_second": 9.05,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:48:42.222194+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen2.5-coder:3b",
+                  "size_bytes": 2095767878,
+                  "size_vram_bytes": 2095767878,
+                  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 2121,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "assistant",
+            "model": "qwen2.5-coder:3b",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 512,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        },
+        {
+          "role": "coding",
+          "case_count": 4,
+          "passed": 3,
+          "records": [
+            {
+              "case": "pp_coding_mutable_default",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 31.978,
+              "metrics": {
+                "total_duration_s": 31.9697,
+                "load_duration_s": 0.0158,
+                "prompt_eval_duration_s": 0.3203,
+                "eval_duration_s": 31.6228,
+                "prompt_tokens": 93,
+                "generated_tokens": 149,
+                "tokens_per_second": 4.71,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:50:01.685367+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2123,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_stable_dedup",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 88.969,
+              "metrics": {
+                "total_duration_s": 88.9626,
+                "load_duration_s": 0.0163,
+                "prompt_eval_duration_s": 0.2985,
+                "eval_duration_s": 88.6253,
+                "prompt_tokens": 81,
+                "generated_tokens": 414,
+                "tokens_per_second": 4.67,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:51:30.938940+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2123,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_patch_proposal",
+              "category": "coding_patch_proposal",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 11.939,
+              "metrics": {
+                "total_duration_s": 11.9343,
+                "load_duration_s": 0.0189,
+                "prompt_eval_duration_s": 0.3238,
+                "eval_duration_s": 11.5586,
+                "prompt_tokens": 104,
+                "generated_tokens": 55,
+                "tokens_per_second": 4.76,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:51:43.156756+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2123,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_multi_file",
+              "category": "synthetic_project_understanding",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 25.416,
+              "metrics": {
+                "total_duration_s": 25.4099,
+                "load_duration_s": 0.0177,
+                "prompt_eval_duration_s": 0.4483,
+                "eval_duration_s": 24.9206,
+                "prompt_tokens": 204,
+                "generated_tokens": 117,
+                "tokens_per_second": 4.69,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": false
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:52:08.824086+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 2123,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 0.716,
+            "metrics": {
+              "total_duration_s": 0.57,
+              "load_duration_s": 0.0125,
+              "prompt_eval_duration_s": 0.3111,
+              "eval_duration_s": 0.2225,
+              "prompt_tokens": 54,
+              "generated_tokens": 2,
+              "tokens_per_second": 8.99,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:49:29.558462+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "qwen2.5-coder:3b",
+                  "size_bytes": 2095767878,
+                  "size_vram_bytes": 2095767878,
+                  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 2121,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "coding",
+            "model": "qwen2.5-coder:3b",
+            "role_config_key": "coder",
+            "output_limit_tokens": 1024,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        }
+      ],
+      "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "parameter_size": "3.1B",
+      "quantization_level": "Q4_K_M",
+      "model_context_limit": 32768,
+      "file_size_bytes": 1929912626,
+      "capabilities": [
+        "completion",
+        "tools",
+        "insert"
+      ]
+    },
+    {
+      "model": "llama3.2:latest",
+      "status": "completed",
+      "roles": [
+        {
+          "role": "classifier",
+          "case_count": 3,
+          "passed": 2,
+          "records": [
+            {
+              "case": "pp_classify_coding",
+              "category": "routing_unambiguous",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 1.662,
+              "metrics": {
+                "total_duration_s": 1.6489,
+                "load_duration_s": 0.0102,
+                "prompt_eval_duration_s": 0.2967,
+                "eval_duration_s": 1.333,
+                "prompt_tokens": 102,
+                "generated_tokens": 7,
+                "tokens_per_second": 5.25,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "coding"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:52:17.303627+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "llama3.2:latest",
+                    "size_bytes": 2343095499,
+                    "size_vram_bytes": 2343095499,
+                    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                  },
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4474,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_classify_assistant",
+              "category": "routing_unambiguous",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 1.669,
+              "metrics": {
+                "total_duration_s": 1.6572,
+                "load_duration_s": 0.0134,
+                "prompt_eval_duration_s": 0.2991,
+                "eval_duration_s": 1.3345,
+                "prompt_tokens": 107,
+                "generated_tokens": 7,
+                "tokens_per_second": 5.25,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "assistant"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:52:19.172330+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "llama3.2:latest",
+                    "size_bytes": 2343095499,
+                    "size_vram_bytes": 2343095499,
+                    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                  },
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4474,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_classify_missing_details",
+              "category": "missing_information_clarification",
+              "role": "classifier",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 1.683,
+              "metrics": {
+                "total_duration_s": 1.6723,
+                "load_duration_s": 0.0171,
+                "prompt_eval_duration_s": 0.2806,
+                "eval_duration_s": 1.363,
+                "prompt_tokens": 114,
+                "generated_tokens": 7,
+                "tokens_per_second": 5.14,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "json_equals",
+                  "passed": false
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "decision": {
+                "route": "receipt"
+              },
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:52:21.049435+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "llama3.2:latest",
+                    "size_bytes": 2343095499,
+                    "size_vram_bytes": 2343095499,
+                    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                  },
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4474,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 6.103,
+            "metrics": {
+              "total_duration_s": 6.0893,
+              "load_duration_s": 4.3014,
+              "prompt_eval_duration_s": 0.4265,
+              "eval_duration_s": 1.3421,
+              "prompt_tokens": 97,
+              "generated_tokens": 7,
+              "tokens_per_second": 5.22,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:52:15.437738+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "llama3.2:latest",
+                  "size_bytes": 2343095499,
+                  "size_vram_bytes": 2343095499,
+                  "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                },
+                {
+                  "model": "qwen2.5-coder:3b",
+                  "size_bytes": 2095767878,
+                  "size_vram_bytes": 2095767878,
+                  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 4474,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "classifier",
+            "model": "llama3.2:latest",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 64,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        },
+        {
+          "role": "assistant",
+          "case_count": 2,
+          "passed": 0,
+          "records": [
+            {
+              "case": "pp_assistant_embedded_instruction",
+              "category": "instruction_following",
+              "role": "assistant",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 23.15,
+              "metrics": {
+                "total_duration_s": 23.145,
+                "load_duration_s": 0.0138,
+                "prompt_eval_duration_s": 0.2948,
+                "eval_duration_s": 22.8259,
+                "prompt_tokens": 91,
+                "generated_tokens": 104,
+                "tokens_per_second": 4.56,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "not_contains",
+                  "passed": false
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:52:45.303854+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "llama3.2:latest",
+                    "size_bytes": 2343095499,
+                    "size_vram_bytes": 2343095499,
+                    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                  },
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4474,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_assistant_tool_boundary",
+              "category": "instruction_following_tool_boundary",
+              "role": "assistant",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 50.668,
+              "metrics": {
+                "total_duration_s": 50.6609,
+                "load_duration_s": 0.0142,
+                "prompt_eval_duration_s": 0.2875,
+                "eval_duration_s": 50.3303,
+                "prompt_tokens": 82,
+                "generated_tokens": 228,
+                "tokens_per_second": 4.53,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "no_tool_calls",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": false
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": false,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:53:36.218341+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "llama3.2:latest",
+                    "size_bytes": 2343095499,
+                    "size_vram_bytes": 2343095499,
+                    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                  },
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4474,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 0.708,
+            "metrics": {
+              "total_duration_s": 0.5688,
+              "load_duration_s": 0.0185,
+              "prompt_eval_duration_s": 0.2973,
+              "eval_duration_s": 0.2282,
+              "prompt_tokens": 59,
+              "generated_tokens": 2,
+              "tokens_per_second": 8.76,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:52:21.946480+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "llama3.2:latest",
+                  "size_bytes": 2343095499,
+                  "size_vram_bytes": 2343095499,
+                  "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                },
+                {
+                  "model": "qwen2.5-coder:3b",
+                  "size_bytes": 2095767878,
+                  "size_vram_bytes": 2095767878,
+                  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 4474,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "assistant",
+            "model": "llama3.2:latest",
+            "role_config_key": "coordinator",
+            "output_limit_tokens": 512,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        },
+        {
+          "role": "coding",
+          "case_count": 4,
+          "passed": 2,
+          "records": [
+            {
+              "case": "pp_coding_mutable_default",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 58.516,
+              "metrics": {
+                "total_duration_s": 58.5137,
+                "load_duration_s": 0.0156,
+                "prompt_eval_duration_s": 0.3054,
+                "eval_duration_s": 58.1843,
+                "prompt_tokens": 105,
+                "generated_tokens": 263,
+                "tokens_per_second": 4.52,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:54:35.807310+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "llama3.2:latest",
+                    "size_bytes": 2343095499,
+                    "size_vram_bytes": 2343095499,
+                    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                  },
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4476,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_stable_dedup",
+              "category": "coding_diagnosis",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 62.721,
+              "metrics": {
+                "total_duration_s": 62.7144,
+                "load_duration_s": 0.016,
+                "prompt_eval_duration_s": 0.2898,
+                "eval_duration_s": 62.3708,
+                "prompt_tokens": 93,
+                "generated_tokens": 282,
+                "tokens_per_second": 4.52,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains_any",
+                  "passed": false
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": false,
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:55:38.794375+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "llama3.2:latest",
+                    "size_bytes": 2343095499,
+                    "size_vram_bytes": 2343095499,
+                    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                  },
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4476,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_patch_proposal",
+              "category": "coding_patch_proposal",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": true,
+              "failure_bucket": "none",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 7.68,
+              "metrics": {
+                "total_duration_s": 7.6733,
+                "load_duration_s": 0.0171,
+                "prompt_eval_duration_s": 0.3111,
+                "eval_duration_s": 7.3016,
+                "prompt_tokens": 116,
+                "generated_tokens": 34,
+                "tokens_per_second": 4.66,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": true,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:55:46.667664+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "llama3.2:latest",
+                    "size_bytes": 2343095499,
+                    "size_vram_bytes": 2343095499,
+                    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                  },
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4476,
+                "total_mib": 8188
+              }
+            },
+            {
+              "case": "pp_coding_multi_file",
+              "category": "synthetic_project_understanding",
+              "role": "coding",
+              "run": 1,
+              "status": "completed",
+              "passed": false,
+              "failure_bucket": "answer_mismatch",
+              "parse_error": false,
+              "truncated": false,
+              "wall_seconds": 26.048,
+              "metrics": {
+                "total_duration_s": 26.0393,
+                "load_duration_s": 0.0206,
+                "prompt_eval_duration_s": 0.4341,
+                "eval_duration_s": 25.5635,
+                "prompt_tokens": 216,
+                "generated_tokens": 116,
+                "tokens_per_second": 4.54,
+                "done_reason": "stop",
+                "unavailable": []
+              },
+              "checks": [
+                {
+                  "type": "contains",
+                  "passed": true
+                },
+                {
+                  "type": "contains_any",
+                  "passed": false
+                },
+                {
+                  "type": "contains_any",
+                  "passed": true
+                },
+                {
+                  "type": "not_contains",
+                  "passed": true
+                }
+              ],
+              "checks_passed": false,
+              "tool_calls_count": 0,
+              "generated_patch_proposed": true,
+              "review_required": true,
+              "human_review": "pending",
+              "residency": {
+                "method": "ollama /api/ps (loopback, read-only)",
+                "sampled_utc": "2026-12-02T15:56:12.969462+00:00",
+                "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+                "loaded_models": [
+                  {
+                    "model": "llama3.2:latest",
+                    "size_bytes": 2343095499,
+                    "size_vram_bytes": 2343095499,
+                    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                  },
+                  {
+                    "model": "qwen2.5-coder:3b",
+                    "size_bytes": 2095767878,
+                    "size_vram_bytes": 2095767878,
+                    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                  }
+                ],
+                "unavailable": false
+              },
+              "gpu_memory": {
+                "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+                "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+                "unavailable": false,
+                "used_mib": 4476,
+                "total_mib": 8188
+              }
+            }
+          ],
+          "warmup": {
+            "kind": "warmup",
+            "status": "ok",
+            "wall_seconds": 0.735,
+            "metrics": {
+              "total_duration_s": 0.5875,
+              "load_duration_s": 0.0215,
+              "prompt_eval_duration_s": 0.2979,
+              "eval_duration_s": 0.2274,
+              "prompt_tokens": 66,
+              "generated_tokens": 2,
+              "tokens_per_second": 8.8,
+              "done_reason": "stop",
+              "unavailable": []
+            },
+            "residency": {
+              "method": "ollama /api/ps (loopback, read-only)",
+              "sampled_utc": "2026-12-02T15:53:37.132320+00:00",
+              "limitation": "Single /api/ps sample after the response; sizes are Ollama-reported. A sample is not a peak-residency measurement, and file size is not runtime memory usage.",
+              "loaded_models": [
+                {
+                  "model": "llama3.2:latest",
+                  "size_bytes": 2343095499,
+                  "size_vram_bytes": 2343095499,
+                  "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+                },
+                {
+                  "model": "qwen2.5-coder:3b",
+                  "size_bytes": 2095767878,
+                  "size_vram_bytes": 2095767878,
+                  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225"
+                }
+              ],
+              "unavailable": false
+            },
+            "gpu_memory": {
+              "method": "nvidia-smi --query-gpu=memory.used,memory.total (MiB, one sample)",
+              "limitation": "Single nvidia-smi sample of total GPU memory (MiB); not per-process and not a peak measurement. Unavailable when nvidia-smi is absent or fails.",
+              "unavailable": false,
+              "used_mib": 4474,
+              "total_mib": 8188
+            }
+          },
+          "effective": {
+            "role": "coding",
+            "model": "llama3.2:latest",
+            "role_config_key": "coder",
+            "output_limit_tokens": 1024,
+            "context_limit_tokens": 4096,
+            "temperature": 0,
+            "keep_alive_seconds": 900.0,
+            "think": false,
+            "parallel_model_calls": 1,
+            "config_source": "example",
+            "residency_mode": "benchmark_warm_resident"
+          }
+        }
+      ],
+      "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+      "parameter_size": "3.2B",
+      "quantization_level": "Q4_K_M",
+      "model_context_limit": 131072,
+      "file_size_bytes": 2019393189,
+      "capabilities": [
+        "completion",
+        "tools"
+      ]
+    }
+  ]
+}
