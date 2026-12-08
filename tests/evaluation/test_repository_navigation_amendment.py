@@ -423,6 +423,93 @@ def test_navigation_fault_keeps_the_arm(benchmark, record, monkeypatch, tmp_path
                                                    "attempted": False}
 
 
+def test_navigation_fault_after_requests_keeps_the_count(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+
+    def faulty(current, generate):
+        generate(current.initial())
+        generate(current.initial())
+        raise TypeError("unexpected")
+
+    monkeypatch.setattr(experiment, "run_navigation", faulty)
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    navigation = report["arms"][1]["navigation"]
+    assert navigation["status"] == "infrastructure_incomplete" and navigation["error"] == "TypeError"
+    assert navigation["decisions"] == 2 and len(navigation["ledger"]) == 2
+    assert all(entry["stage"] == "navigation_fault" for entry in navigation["ledger"])
+    assert all(entry["error"] == "TypeError" for entry in navigation["ledger"])
+    assert report["summary"]["navigation_attempts"] == 2
+    assert len(calls) == 3
+
+
+def test_log_mark_failure_is_not_a_navigation_attempt(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    real = experiment.log_mark
+    seen = []
+
+    def wrapper(path):
+        seen.append(1)
+        if len(seen) == 2:  # the first navigation decision of the first B arm
+            raise OSError("log unreadable")
+        return real(path)
+
+    monkeypatch.setattr(experiment, "log_mark", wrapper)
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    navigation = report["arms"][1]["navigation"]
+    assert navigation["status"] == "infrastructure_incomplete" and navigation["decisions"] == 0
+    assert navigation["ledger"][0]["stage"] == "preflight" and navigation["ledger"][0]["cause"] == "log_mark"
+    assert report["summary"]["navigation_attempts"] == 0
+    assert len(calls) == 1
+
+
+def test_blocked_call_preflight_is_not_a_navigation_attempt(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    real = TokenContext.preflight
+    seen = []
+
+    def wrapper(self, messages, reserve):
+        result = real(self, messages, reserve)
+        if reserve == 128:
+            seen.append(1)
+            if len(seen) == 2:  # the gate inside the first navigation call
+                return {**result, "status": "blocked"}
+        return result
+
+    monkeypatch.setattr(TokenContext, "preflight", wrapper)
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    navigation = report["arms"][1]["navigation"]
+    assert navigation["status"] == "infrastructure_incomplete" and navigation["decisions"] == 0
+    assert navigation["ledger"][0]["stage"] == "preflight"
+    assert navigation["ledger"][0]["cause"] == "context_preflight"
+    assert report["summary"]["navigation_attempts"] == 0
+    assert len(calls) == 1
+
+
+def test_request_mismatch_is_recorded_as_not_sent(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    real = TokenContext.preflight
+    seen = []
+
+    def wrapper(self, messages, reserve):
+        result = real(self, messages, reserve)
+        if reserve == 1024:
+            seen.append(1)
+            if len(seen) == 2:  # the gate inside the first implementation call
+                return {**result, "sha256": "different"}
+        return result
+
+    monkeypatch.setattr(TokenContext, "preflight", wrapper)
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    implementation = report["arms"][0]["implementation"]
+    assert implementation["status"] == "infrastructure_incomplete" and implementation["attempted"] is False
+    assert implementation["call_sent"] is False and implementation["cause"] == "request_mismatch"
+    assert calls == []
+
+
 def test_entry_point_gates(benchmark, monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(experiment, "run_matrix",
                         lambda *_a, **_k: pytest.fail("a gate must precede any model call"))

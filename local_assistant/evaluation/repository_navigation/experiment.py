@@ -158,6 +158,19 @@ def failed_call_reason(error):
     return type(error).__name__
 
 
+def call_fault(error):
+    """Whether a failure happened before the request left, and at which step."""
+    not_sent, stage, seen, current = False, None, set(), error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if getattr(current, "call_sent", True) is False:
+            not_sent = True
+        if stage is None:
+            stage = getattr(current, "call_stage", None)
+        current = current.__cause__ or current.__context__
+    return not_sent, stage
+
+
 def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None, checkpoint=None,
                journal=None):
     """Run the frozen matrix.
@@ -192,26 +205,34 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
         for condition in ("A", "B"):
             nav = None
             telemetry = []
+            sent = []
             attempted = False
             implementation = {"status": "blocked", "reason": "previous_incomplete_arm"}
             expected = {"sha256": None}
             if not stop:
                 def call_model(client, messages, reserve):
                     nonlocal attempted
-                    gate = current.preflight(as_wire(messages), navigation=reserve == 128)
-                    if gate["status"] != "ready":
-                        raise RuntimeError("context preflight blocked")
-                    if reserve == 1024 and gate["sha256"] != expected["sha256"]:
-                        raise RuntimeError("assembled request differs from the preflighted request")
-                    if amendment is not None:
-                        try:
+                    stage = "context_preflight"
+                    try:
+                        gate = current.preflight(as_wire(messages), navigation=reserve == 128)
+                        if gate["status"] != "ready":
+                            raise RuntimeError("context preflight blocked")
+                        stage = "request_mismatch"
+                        if reserve == 1024 and gate["sha256"] != expected["sha256"]:
+                            raise RuntimeError("assembled request differs from the preflighted request")
+                        if amendment is not None:
+                            stage = "runtime_idle"
                             runtime_idle(selected["base_url"], runtime_version)
-                        except Exception as exc:
-                            exc.call_sent = False  # no request left; navigation must not count it
-                            raise
-                    mark = log_mark(log_path)
+                        stage = "log_mark"
+                        mark = log_mark(log_path)
+                    except Exception as exc:
+                        exc.call_sent = False  # no request left; it must not count as a call
+                        exc.call_stage = stage
+                        raise
                     if reserve == 1024:
                         attempted = True
+                    if reserve == 128:
+                        sent.append(gate)
                     answer = client.invoke(messages)
                     metadata = answer.response_metadata
                     if journal is not None:
@@ -260,8 +281,11 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
                     try:
                         nav = run_navigation(current, generate)
                     except Exception as exc:  # replies are in the journal; keep the arm
-                        nav = {"status": "infrastructure_incomplete", "ledger": [], "messages": [],
-                               "decisions": 0, "blocked_preflight": None, "error": type(exc).__name__}
+                        nav = {"status": "infrastructure_incomplete",
+                               "ledger": [{"decision": number, "preflight": gate, "stage": "navigation_fault",
+                                           "error": type(exc).__name__} for number, gate in enumerate(sent, 1)],
+                               "messages": [], "decisions": len(sent), "blocked_preflight": None,
+                               "error": type(exc).__name__}
                 preflight = None
                 if nav and nav["status"] == "infrastructure_incomplete":
                     implementation = {"status": "blocked", "reason": "navigation_incomplete"}
@@ -292,6 +316,11 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
                             implementation.update(status="truncated", response=exc.partial_reply.content)
                         except Exception as exc:
                             implementation.update(status="infrastructure_incomplete", reason=failed_call_reason(exc))
+                            not_sent, cause = call_fault(exc)
+                            if not_sent:
+                                implementation["call_sent"] = False
+                            if cause is not None:
+                                implementation["cause"] = cause
                             stop = True
             implementation["attempted"] = attempted
             try:

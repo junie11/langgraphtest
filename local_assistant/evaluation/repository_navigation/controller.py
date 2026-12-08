@@ -271,6 +271,8 @@ def run_navigation(benchmark, generate):
             entry = {"decision": decision, "preflight": preflight, "error": type(exc).__name__}
             if getattr(exc, "call_sent", True) is False:
                 entry["stage"] = "preflight"  # stopped before a request; not a decision
+            if hasattr(exc, "call_stage"):
+                entry["cause"] = exc.call_stage
             ledger.append(entry)
             status = "infrastructure_incomplete"
             break
@@ -284,7 +286,9 @@ def run_navigation(benchmark, generate):
                 message("assistant", wire(action if result["ok"] else {"action": "invalid"})),
                 message("user", wire(result)),
             ])
-        except Exception:  # keep the ledger rather than lose the decisions already made
+        except Exception as exc:  # keep the ledger rather than lose the decisions already made
+            ledger[-1]["stage"] = "transcript"
+            ledger[-1]["error"] = type(exc).__name__
             status = "infrastructure_incomplete"
             break
         if result == {"ok": True, "action": "finish"}:

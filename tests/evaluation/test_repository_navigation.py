@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from local_assistant.evaluation.repository_navigation import controller
 from local_assistant.evaluation.repository_navigation.controller import (
     Benchmark, Reply, act, navigate, parse, scripted_implementation, scripted_matrix, snapshot_tree, wire,
 )
@@ -313,3 +314,20 @@ def test_completion_denominators_and_runner_log(tmp_path):
     assert report["implementation_completion_over_attempted"] == {"numerator": 2, "denominator": 3}
     assert report["task_success_over_planned"] == {"numerator": 1, "denominator": 4}
     assert report["graded_arms"] == 1 and not report["complete_experiment"]
+
+
+def test_transcript_failure_records_its_cause(benchmark, monkeypatch):
+    original = controller.wire
+
+    def breaks_on_listing(value):
+        if isinstance(value, dict) and "paths" in value:
+            raise ValueError("cannot encode")
+        return original(value)
+
+    monkeypatch.setattr(controller, "wire", breaks_on_listing)
+    run = navigate(benchmark, [reply("list_files")])
+    assert run["status"] == "infrastructure_incomplete"
+    assert run["decisions"] == 1 and len(run["ledger"]) == 1
+    assert run["ledger"][-1]["stage"] == "transcript"
+    assert run["ledger"][-1]["error"] == "ValueError"
+    assert "result" in run["ledger"][-1]
