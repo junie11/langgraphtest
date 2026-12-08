@@ -158,7 +158,8 @@ def scripted_runtime(benchmark, monkeypatch, tmp_path, fault=None):
                 tokens = synthetic_count(None, render(name, as_wire(messages)))
                 content = next(scripts[name]).content if num_predict == 128 else "scripted"
                 return AIMessage(content=content, response_metadata={
-                    "done_reason": "stop", "eval_count": 1,
+                    "done_reason": "unknown" if fault == "unknown_termination" else "stop",
+                    "eval_count": 1,
                     "prompt_eval_count": tokens + (33 if fault == "prompt_drift" else 0),
                 })
 
@@ -454,10 +455,143 @@ def test_entry_point_marks_unserialisable_values_in_all_outputs(benchmark, monke
         cleanup.rmtree(allowed, ignore_errors=True)
 
 
+def test_entry_point_records_repeated_arms_write_failure_once(benchmark, monkeypatch, tmp_path):
+    allowed, argv = main_test_args(benchmark, monkeypatch, tmp_path)
+    arm = {"content": "synthetic arm"}
+
+    def checkpoints_twice(*args, journal):
+        checkpoint = args[-1]
+        checkpoint([arm])
+        checkpoint([arm])
+        return {"arms": [arm]}
+
+    monkeypatch.setattr(experiment, "run_matrix", checkpoints_twice)
+    try:
+        (allowed / "out.arms.json.tmp").mkdir(parents=True)
+        assert experiment.main(argv) == 1
+        report = json.loads((allowed / "out.json").read_text())
+        assert report["sidecars"]["errors"] == ["arms:IsADirectoryError"]
+        assert report["arms"] == [arm]
+    finally:
+        shutil.rmtree(allowed, ignore_errors=True)
+
+
+def test_entry_point_marks_unserialisable_keys_in_all_outputs(benchmark, monkeypatch, tmp_path):
+    allowed, argv = main_test_args(benchmark, monkeypatch, tmp_path)
+    key = ("synthetic",)
+    arm = {key: "tuple value", "content": "synthetic arm"}
+    summary = {"complete_experiment": True}
+
+    def returns_odd_keys(*args, journal):
+        journal(arm)
+        args[-1]([arm])
+        return {"arms": [arm], "summary": summary}
+
+    monkeypatch.setattr(experiment, "run_matrix", returns_odd_keys)
+    try:
+        assert experiment.main(argv) == 0
+        expected = {f"unserialisable:tuple:{key!r}": "tuple value", "content": "synthetic arm"}
+        lines = (allowed / "out.calls.jsonl").read_text().splitlines()
+        assert [json.loads(line) for line in lines] == [expected]
+        assert json.loads((allowed / "out.arms.json").read_text()) == {"arms": [expected]}
+        report = json.loads((allowed / "out.json").read_text())
+        assert report.get("reason") != "report_serialization"
+        assert report["summary"] == summary
+        assert report["arms"] == [expected]
+        assert report["sidecars"]["errors"] == [
+            "calls:unserialisable:key:tuple",
+            "arms:unserialisable:key:tuple",
+            "report:unserialisable:key:tuple",
+        ]
+    finally:
+        shutil.rmtree(allowed, ignore_errors=True)
+
+
 def test_encode_preserves_json_only_output():
     payload = {"reply": "caf\u00e9", "nested": [42, True, None, {"key": "value"}]}
     assert experiment.encode(payload) == (json.dumps(payload, ensure_ascii=True), [])
     assert experiment.encode(payload, indent=2) == (json.dumps(payload, indent=2, ensure_ascii=True), [])
+
+
+def test_encode_preserves_native_json_keys():
+    payload = {2: "integer", 2.5: "float", True: "boolean", None: "null"}
+    native = json.dumps(payload, ensure_ascii=True)
+    assert experiment.encode(payload) == (native, [])
+
+    encoded, found = experiment.encode({**payload, ("synthetic",): "tuple"})
+    assert json.loads(encoded) == {**json.loads(native), "unserialisable:tuple:('synthetic',)": "tuple"}
+    assert found == ["key:tuple"]
+
+
+def test_encode_marks_unserialisable_keys():
+    class OddValue:
+        def __repr__(self):
+            return "synthetic odd value"
+
+    tuple_key = ("synthetic",)
+    path_key = Path("synthetic")
+    tuple_marker = f"unserialisable:tuple:{tuple_key!r}"
+    path_marker = f"unserialisable:PosixPath:{path_key!r}"
+    payload = {
+        "odd": OddValue(),
+        "nested": [{tuple_key: "tuple value", path_key: "path value", "ordinary": "string value"}],
+    }
+    encoded, found = experiment.encode(payload, indent=2)
+    assert json.loads(encoded) == {
+        "odd": {"unserialisable": "OddValue", "repr": "synthetic odd value"},
+        "nested": [{tuple_marker: "tuple value", path_marker: "path value", "ordinary": "string value"}],
+    }
+    assert sorted(found) == ["OddValue", "key:PosixPath", "key:tuple"]
+
+
+def test_encode_preserves_colliding_key_markers():
+    class SameReprTuple(tuple):
+        def __repr__(self):
+            return "(1,)"
+
+    first = SameReprTuple((1,))
+    second = SameReprTuple((2,))
+    marker = f"unserialisable:SameReprTuple:{first!r}"
+    encoded, found = experiment.encode({first: "first", marker: "literal", second: "second"})
+    assert json.loads(encoded) == {marker: "literal", f"{marker}#2": "first", f"{marker}#3": "second"}
+    assert found == ["key:SameReprTuple", "key:SameReprTuple"]
+
+
+@pytest.mark.parametrize(("fault", "cause"), [
+    ("prompt_drift", "token_accounting"),
+    ("context_clamp", "observed_context"),
+    ("second_load", "observed_context"),
+    ("log_rewrite", "log_intact"),
+    ("unknown_termination", "done_reason"),
+])
+def test_implementation_post_send_fault_records_cause(benchmark, record, monkeypatch, tmp_path, fault, cause):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path, fault)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    implementation = report["arms"][0]["implementation"]
+    assert implementation["status"] == "infrastructure_incomplete"
+    assert implementation["cause"] == cause
+    assert "call_sent" not in implementation
+    assert implementation["attempted"] is True
+    assert len(calls) == 1
+
+
+def test_navigation_post_send_fault_records_cause(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+
+    def fails_on_first_navigation_call(*args, **kwargs):
+        if len(calls) == 2:
+            raise RuntimeError("synthetic context observation failure")
+        return observed_context(*args, **kwargs)
+
+    monkeypatch.setattr(experiment, "observed_context", fails_on_first_navigation_call)
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    navigation = report["arms"][1]["navigation"]
+    assert navigation["ledger"][-1]["cause"] == "observed_context"
+    assert navigation["ledger"][-1].get("stage") != "preflight"
+    assert navigation["decisions"] == 1
+    assert len(calls) == 2
 
 
 def test_implementation_journal_failure_counts_as_an_attempt(benchmark, record, monkeypatch, tmp_path):
@@ -561,8 +695,11 @@ def test_navigation_fault_after_requests_keeps_the_count(benchmark, record, monk
     navigation = report["arms"][1]["navigation"]
     assert navigation["status"] == "infrastructure_incomplete" and navigation["error"] == "TypeError"
     assert navigation["decisions"] == 2 and len(navigation["ledger"]) == 2
-    assert all(entry["stage"] == "navigation_fault" for entry in navigation["ledger"])
-    assert all(entry["error"] == "TypeError" for entry in navigation["ledger"])
+    ledger = navigation["ledger"]
+    assert ledger[0]["stage"] == "sent_unrecorded"
+    assert "error" not in ledger[0]
+    assert ledger[1]["stage"] == "navigation_fault"
+    assert ledger[1]["error"] == "TypeError"
     assert report["summary"]["navigation_attempts"] == 2
     assert len(calls) == 3
 

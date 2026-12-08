@@ -36,7 +36,30 @@ def encode(payload, **options):
         found.append(name)
         return {"unserialisable": name, "repr": repr(value)}
 
-    return json.dumps(payload, ensure_ascii=True, default=substitute, **options), found
+    def rewrite_keys(value):
+        if isinstance(value, dict):
+            rewritten = {}
+            for key, item in value.items():
+                if not isinstance(key, (str, int, float, bool, type(None))):
+                    name = type(key).__name__
+                    found.append(f"key:{name}")
+                    marker = f"unserialisable:{name}:{key!r}"
+                    key = marker
+                    suffix = 2
+                    while key in value or key in rewritten:
+                        key = f"{marker}#{suffix}"
+                        suffix += 1
+                rewritten[key] = rewrite_keys(item)
+            return rewritten
+        if isinstance(value, (list, tuple)):
+            return [rewrite_keys(item) for item in value]
+        return value
+
+    try:
+        return json.dumps(payload, ensure_ascii=True, default=substitute, **options), found
+    except TypeError:
+        found.clear()
+        return json.dumps(rewrite_keys(payload), ensure_ascii=True, default=substitute, **options), found
 
 
 def frozen_config(base_config, benchmark, model):
@@ -245,36 +268,45 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
                     if reserve == 128:
                         sent.append(gate)
                     answer = client.invoke(messages)
-                    metadata = answer.response_metadata
-                    if journal is not None:
-                        entry = {
-                            "model": model, "condition": condition, "num_predict": reserve,
-                            "log_offset": mark["offset"], "request_sha256": gate.get("sha256"),
-                            "content": answer.content,
-                            "metadata": {key: metadata.get(key) for key in
-                                         ("done_reason", "prompt_eval_count", "eval_count")},
-                        }
-                        try:
-                            journal(entry)
-                        except Exception as exc:
-                            exc.call_stage = "journal"
-                            raise
-                    if metadata.get("done_reason") not in STOP_REASONS:
-                        raise RuntimeError("unknown generation termination")
-                    log_intact(log_path, mark)
-                    if amendment is not None:
-                        actual_tokens = metadata.get("prompt_eval_count")
-                        if (not isinstance(actual_tokens, int)
-                                or abs(actual_tokens - gate["offline_prompt_tokens"]) > gate["overhead"]):
-                            raise RuntimeError("runtime prompt accounting exceeded the amendment allowance")
-                    telemetry.append({
-                        "observed_context": observed_context(log_path, mark["offset"], cap,
-                                                             single=amendment is not None),
-                        "log_offset": mark["offset"],
-                        "preflight": gate,
-                        "prompt_tokens": metadata.get("prompt_eval_count"),
-                        "generated_tokens": metadata.get("eval_count"),
-                    })
+                    stage = "done_reason"
+                    try:
+                        metadata = answer.response_metadata
+                        if journal is not None:
+                            entry = {
+                                "model": model, "condition": condition, "num_predict": reserve,
+                                "log_offset": mark["offset"], "request_sha256": gate.get("sha256"),
+                                "content": answer.content,
+                                "metadata": {key: metadata.get(key) for key in
+                                             ("done_reason", "prompt_eval_count", "eval_count")},
+                            }
+                            try:
+                                journal(entry)
+                            except Exception as exc:
+                                exc.call_stage = "journal"
+                                raise
+                        if metadata.get("done_reason") not in STOP_REASONS:
+                            raise RuntimeError("unknown generation termination")
+                        stage = "log_intact"
+                        log_intact(log_path, mark)
+                        stage = "token_accounting"
+                        if amendment is not None:
+                            actual_tokens = metadata.get("prompt_eval_count")
+                            if (not isinstance(actual_tokens, int)
+                                    or abs(actual_tokens - gate["offline_prompt_tokens"]) > gate["overhead"]):
+                                raise RuntimeError("runtime prompt accounting exceeded the amendment allowance")
+                        stage = "observed_context"
+                        telemetry.append({
+                            "observed_context": observed_context(log_path, mark["offset"], cap,
+                                                                 single=amendment is not None),
+                            "log_offset": mark["offset"],
+                            "preflight": gate,
+                            "prompt_tokens": metadata.get("prompt_eval_count"),
+                            "generated_tokens": metadata.get("eval_count"),
+                        })
+                    except Exception as exc:
+                        if getattr(exc, "call_stage", None) is None:
+                            exc.call_stage = stage
+                        raise
                     return answer
 
                 def builder(cfg, name, *, num_predict):
@@ -297,9 +329,12 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
                     try:
                         nav = run_navigation(current, generate)
                     except Exception as exc:  # replies are in the journal; keep the arm
+                        ledger = [{"decision": number, "preflight": gate, "stage": "sent_unrecorded"}
+                                  for number, gate in enumerate(sent, 1)]
+                        if ledger:
+                            ledger[-1].update(stage="navigation_fault", error=type(exc).__name__)
                         nav = {"status": "infrastructure_incomplete",
-                               "ledger": [{"decision": number, "preflight": gate, "stage": "navigation_fault",
-                                           "error": type(exc).__name__} for number, gate in enumerate(sent, 1)],
+                               "ledger": ledger,
                                "messages": [], "decisions": len(sent), "blocked_preflight": None,
                                "error": type(exc).__name__}
                 preflight = None
@@ -442,7 +477,7 @@ def main(argv=None):
             scratch.write_text(body + "\n", encoding="utf-8")
             scratch.replace(partial)
         except Exception as exc:  # the journal and the final report still hold the data
-            sidecar_errors.append(type(exc).__name__)
+            note_sidecar_error(f"arms:{type(exc).__name__}")
 
     with output.open("x", encoding="utf-8") as stream:
         try:
