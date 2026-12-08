@@ -267,9 +267,10 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
                         attempted = True
                     if reserve == 128:
                         sent.append(gate)
-                    answer = client.invoke(messages)
-                    stage = "done_reason"
+                    stage = "invoke"
                     try:
+                        answer = client.invoke(messages)
+                        stage = "done_reason"
                         metadata = answer.response_metadata
                         if journal is not None:
                             entry = {

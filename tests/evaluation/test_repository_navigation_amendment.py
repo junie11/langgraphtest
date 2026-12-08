@@ -557,6 +557,29 @@ def test_encode_preserves_colliding_key_markers():
     assert found == ["key:SameReprTuple", "key:SameReprTuple"]
 
 
+def fail_scripted_invocation(monkeypatch, failing_invocation):
+    scripted = experiment.build_chat_model
+    invocation_count = 0
+
+    def wrapper(config, name, *, installed, metadata, num_predict):
+        client = scripted(config, name, installed=installed, metadata=metadata, num_predict=num_predict)
+
+        def invoke(messages):
+            nonlocal invocation_count
+            invocation_count += 1
+            if invocation_count == failing_invocation:
+                raise ConnectionError("synthetic transport failure")
+            return client.invoke(messages)
+
+        return SimpleNamespace(invoke=invoke)
+
+    def count():
+        return invocation_count
+
+    monkeypatch.setattr(experiment, "build_chat_model", wrapper)
+    return count
+
+
 @pytest.mark.parametrize(("fault", "cause"), [
     ("prompt_drift", "token_accounting"),
     ("context_clamp", "observed_context"),
@@ -576,6 +599,20 @@ def test_implementation_post_send_fault_records_cause(benchmark, record, monkeyp
     assert len(calls) == 1
 
 
+def test_implementation_invoke_failure_records_cause(benchmark, record, monkeypatch, tmp_path):
+    log, _ = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    invocation_count = fail_scripted_invocation(monkeypatch, 1)
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    implementation = report["arms"][0]["implementation"]
+    assert implementation["status"] == "infrastructure_incomplete"
+    assert implementation["cause"] == "invoke"
+    assert "call_sent" not in implementation
+    assert implementation["attempted"] is True
+    assert report["summary"]["implementation_attempts"] == 1
+    assert invocation_count() == 1
+
+
 def test_navigation_post_send_fault_records_cause(benchmark, record, monkeypatch, tmp_path):
     log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
     config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
@@ -592,6 +629,21 @@ def test_navigation_post_send_fault_records_cause(benchmark, record, monkeypatch
     assert navigation["ledger"][-1].get("stage") != "preflight"
     assert navigation["decisions"] == 1
     assert len(calls) == 2
+
+
+def test_navigation_invoke_failure_records_cause(benchmark, record, monkeypatch, tmp_path):
+    log, _ = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    invocation_count = fail_scripted_invocation(monkeypatch, 2)
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    navigation = report["arms"][1]["navigation"]
+    assert navigation["status"] == "infrastructure_incomplete"
+    assert navigation["ledger"][-1]["cause"] == "invoke"
+    assert navigation["ledger"][-1].get("stage") != "preflight"
+    assert navigation["decisions"] == 1
+    assert report["summary"]["navigation_attempts"] == 1
+    assert report["arms"][0]["implementation"]["status"] == "completed"
+    assert invocation_count() == 2
 
 
 def test_implementation_journal_failure_counts_as_an_attempt(benchmark, record, monkeypatch, tmp_path):
