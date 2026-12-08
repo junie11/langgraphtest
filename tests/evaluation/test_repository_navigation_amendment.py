@@ -345,7 +345,8 @@ def test_entry_point_keeps_arms_when_the_run_fails_late(benchmark, monkeypatch, 
     path.write_text(json.dumps(readiness))
     arm = {"model": "m", "condition": "A", "implementation": {"status": "completed", "response": "kept"}}
 
-    def fails_late(*_args):
+    def fails_late(*_args, journal):
+        journal({"content": "reply kept before any check", "metadata": {"odd": object()}})
         _args[-1]([arm])
         raise KeyError("late")
 
@@ -362,9 +363,64 @@ def test_entry_point_keeps_arms_when_the_run_fails_late(benchmark, monkeypatch, 
         report = json.loads((allowed / "out.json").read_text())
         assert report["status"] == "blocked" and report["reason"] == "KeyError" and report["arms"] == [arm]
         assert json.loads((allowed / "out.arms.json").read_text()) == {"arms": [arm]}
+        lines = (allowed / "out.calls.jsonl").read_text().splitlines()
+        assert len(lines) == 1 and json.loads(lines[0])["content"] == "reply kept before any check"
+        assert report["sidecars"] == {"arms": "out.arms.json", "calls": "out.calls.jsonl", "errors": []}
     finally:
         import shutil as cleanup
         cleanup.rmtree(allowed, ignore_errors=True)
+
+
+def test_every_reply_is_journaled_before_it_is_checked(benchmark, record, monkeypatch, tmp_path):
+    # A call the runtime checks reject is spent; its reply must still be kept.
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path, "prompt_drift")
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    kept = []
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION, journal=kept.append)
+    assert len(calls) == 1 and len(kept) == 1
+    assert kept[0]["content"] == "scripted" and kept[0]["num_predict"] == 1024 and kept[0]["condition"] == "A"
+    assert "response" not in report["arms"][0]["implementation"]
+
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    kept = []
+    run_matrix(benchmark, config, log, StubAmendment(record), VERSION, journal=kept.append)
+    assert len(kept) == len(calls) == 20
+    assert [item["num_predict"] for item in kept].count(128) == 16
+
+
+def test_navigation_stopped_before_a_request_is_not_an_attempt(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    checks = []
+
+    def idle(_base_url, _version):
+        checks.append(1)
+        if len(checks) == 2:  # the first navigation decision of the first B arm
+            raise RuntimeError("runtime version differs from the clearance")
+
+    monkeypatch.setattr(experiment, "runtime_idle", idle)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION)
+    navigation = report["arms"][1]["navigation"]
+    assert len(calls) == 1 and navigation["status"] == "infrastructure_incomplete"
+    assert navigation["decisions"] == 0 and navigation["ledger"][0]["stage"] == "preflight"
+    assert report["summary"]["navigation_attempts"] == 0
+    assert report["arms"][0]["implementation"]["status"] == "completed"
+
+
+def test_navigation_fault_keeps_the_arm(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+
+    def broken(_benchmark, _generate):
+        raise TypeError("unexpected")
+
+    monkeypatch.setattr(experiment, "run_navigation", broken)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    seen = []
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION, checkpoint=lambda a: seen.append(len(a)))
+    assert seen == [1, 2, 3, 4] and len(report["arms"]) == 4
+    assert report["arms"][1]["navigation"]["error"] == "TypeError"
+    assert report["arms"][1]["implementation"] == {"status": "blocked", "reason": "navigation_incomplete",
+                                                   "attempted": False}
 
 
 def test_entry_point_gates(benchmark, monkeypatch, tmp_path, capsys):

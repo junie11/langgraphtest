@@ -268,7 +268,10 @@ def run_navigation(benchmark, generate):
                 "truncated" if reply.truncated else "invalid_action"
             )
         except Exception as exc:
-            ledger.append({"decision": decision, "preflight": preflight, "error": type(exc).__name__})
+            entry = {"decision": decision, "preflight": preflight, "error": type(exc).__name__}
+            if getattr(exc, "call_sent", True) is False:
+                entry["stage"] = "preflight"  # stopped before a request; not a decision
+            ledger.append(entry)
             status = "infrastructure_incomplete"
             break
         ledger.append({
@@ -276,10 +279,14 @@ def run_navigation(benchmark, generate):
             "raw_sha256": digest(reply.content.encode(errors="surrogatepass")), "raw_response": reply.content,
             "result": result,
         })
-        messages.extend([
-            message("assistant", wire(action if result["ok"] else {"action": "invalid"})),
-            message("user", wire(result)),
-        ])
+        try:
+            messages.extend([
+                message("assistant", wire(action if result["ok"] else {"action": "invalid"})),
+                message("user", wire(result)),
+            ])
+        except Exception:  # keep the ledger rather than lose the decisions already made
+            status = "infrastructure_incomplete"
+            break
         if result == {"ok": True, "action": "finish"}:
             status = "finished"
             break

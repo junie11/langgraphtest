@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "task": "002-local-model-evaluation",
-  "stage": "repository_navigation_v1_scored_run_001_report_lost_awaiting_owner_decision",
+  "stage": "repository_navigation_v1_scored_run_002_complete_awaiting_owner_direction",
   "owner": null,
   "task_directory": "work/tasks/002-local-model-evaluation",
   "runtime_implemented": false,
-  "next_action": "Owner-approved scored run 001 under context amendment 1 made 17 model calls (4 implementation, 13 navigation) with every runtime check holding, then lost its report: the completion summary raised KeyError on a rejected extraction that carried no combined verdict. No task result exists for any arm. The stub output is preserved. The defect is fixed with regression tests and arms are now checkpointed to disk after each arm; no inference was used for the fix. Next: owner decides whether to authorize a second run of the same frozen matrix under a new output name. Inference is not authorized. See repository_navigation_v1_amendment_1_readiness.md. No downloads, production-router changes, commits or pushes. Task 2's repair remains unsuccessful and its 13 blocked checks remain unverified.",
+  "next_action": "Owner-approved scored run 002 under context amendment 1 completed: 17 calls, 4 of 4 implementation calls completed, 0 of 4 task successes. Qwen3:8B replies were graded and failed behaviour checks; Qwen2.5-Coder:7B replies were rejected by the extractor for a non-compliant path heading. Run 001 lost its report and has no result. The run-002 source changes are uncommitted and not independently reviewed. Next: owner decides what follows this experiment. No further inference is authorized. See repository_navigation_v1_amendment_1_readiness.md. No downloads or production-router changes. Task 2's repair remains unsuccessful and its 13 blocked checks remain unverified.",
   "authorization": {
     "setup_and_synthetic_evaluations": true,
     "commit_or_push": false,

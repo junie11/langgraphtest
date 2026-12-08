@@ -622,3 +622,36 @@ proposal, validation), and modified
 - Validation after the run-001 fix, 2026-12-07, no inference: 57 deterministic navigation tests and 13 pinned-container tests passed; scoped suite 202 passed, 15 opt-in skips, 1 failed, the known tests/receipts/test_organizer.py::test_apply_refuses_name_collision. Run 001 used experiment.py 2d50a677 and grader.py 3766485c; the fix changed both, and experiment.py is now 4e9c49b1c0d158c464f264e5f601059bc44873963fa601cf035aa1f835d1d813. The fix is not independently reviewed.
 
 - Privacy clean-up before any commit, 2026-12-07: machine-specific paths in README.md replaced with placeholders, and a real pet name in README.md and three receipt test files replaced with a fictional one. Three chatbot tests that silently read the private profile registry now use a synthetic registry and pass with that registry absent. Scoped suite unchanged: 202 passed, 15 opt-in skips, 1 known failure. Nothing committed.
+
+## Second independent review (2026-12-07) - durability fixed; inference not authorized
+
+- The reviewer confirmed the run-001 defect fixed and the parent path
+  unchanged, and advised against a second run while results were saved only
+  per arm.
+- Fixed without inference in `experiment.py` and `controller.py`: a per-call
+  journal written and synced before any check; guarded arm sidecar; report
+  serialised before writing; a pre-request stop in navigation is no longer
+  counted as an attempt; unexpected errors inside an arm keep the arm.
+- Run-001 evidence in the readiness report corrected: generated-token counts
+  are 293, 218, 248, 247, and the inferred statements are labelled.
+- Accepted, unchanged: the exactly-one-load rule can stop a valid call; free
+  memory is checked only at entry.
+- These changes are uncommitted and not independently reviewed. Inference is
+  not authorized; a second run needs new owner approval.
+
+## Scored run 002 (2026-12-07) - complete, 0 of 4 task successes
+
+- Owner-approved second run of the same frozen matrix: 17 calls, full report
+  plus arms sidecar and call journal written under `work/local/`.
+- Qwen3:8B: both replies extracted and executed; both failed behaviour
+  checks. Qwen2.5-Coder:7B: both replies rejected by the extractor for a
+  non-compliant path heading, so not executed.
+- All runtime checks held on every call.
+- A single attempt per arm on one task; not a ranking. Details are in
+  `repository_navigation_v1_amendment_1_readiness.md`.
+- The source used for the run is uncommitted and not independently reviewed.
+  No further inference is authorized.
+- Confound noted after run 002: the frozen prompt shows source files under
+  `=== name ===` headings, the style Qwen2.5-Coder copied into its output.
+  The rejections stand under the frozen contract; any prompt or extractor
+  change is a new contract version.

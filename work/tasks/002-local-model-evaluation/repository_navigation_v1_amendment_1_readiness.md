@@ -2,7 +2,8 @@
 
 > **Update, 2026-12-07:** scored run 001 was approved and run. It spent 17
 > calls and its report was lost to a summary defect. See "Scored run 001"
-> below. No result exists and no further run is authorized.
+> below. Scored run 002 then completed with 0 of 4 task successes. See
+> "Scored run 002". No further run is authorized.
 
 **Offline verdict: go for separate inference approval. Inference is not
 authorized.** The owner approved context amendment 1 on 2026-12-07 by proposal
@@ -198,11 +199,11 @@ parent readiness report.
 ## Recorded validation
 
 - `.venv/bin/python -m pytest -q tests/evaluation/test_repository_navigation.py tests/evaluation/test_repository_navigation_amendment.py -k 'not pinned_evaluator'`
-  with `TASK_TRACKER_MODEL_ROOT` set: **53 passed**. This is the 36 parent
-  tests plus 17 amendment tests. Without the variable the two tests that read
+  with `TASK_TRACKER_MODEL_ROOT` set: **60 passed**. This is the 36 parent
+  tests plus 24 amendment tests. Without the variable the two tests that read
   pinned model metadata skip.
 - `env TASK_TRACKER_DOCKER=1 ... -k pinned_evaluator`: **13 passed**.
-- `.venv/bin/python -m pytest -q tests`: **198 passed, 15 opt-in skips, 1
+- `.venv/bin/python -m pytest -q tests`: **205 passed, 15 opt-in skips, 1
   failed**. The failure is the known
   `tests/receipts/test_organizer.py::test_apply_refuses_name_collision`. The
   suite is not green.
@@ -244,18 +245,21 @@ GPU memory as free (8,188 MiB reported against 7,960 MiB actually free); it
 now reads free memory directly.
 
 The clearance evidence is unchanged and regenerating it reproduces the same
-hash. Current source hashes: `controller.py`
+hash. Source hashes when scored run 001 ran: `controller.py`
 `c8d1e37614ad3f9888516796d968a50c3aace950b7d63edd57ab0e7bdb7b7912`,
 `experiment.py`
-`2d50a6770fdf021c5f377b4bb38391d200441f1c0d0bc1115ae0762291671c6b`.
+`2d50a6770fdf021c5f377b4bb38391d200441f1c0d0bc1115ae0762291671c6b`,
+`grader.py`
+`3766485c7d2af285a7f68998a43f26e420b51e15dae197e1d6d706e30f9b7f78`.
+Current hashes are listed under "Second independent review" below.
 
 ## Scored run 001 (2026-12-07) - calls spent, report lost; no result
 
 The owner approved the scored run and accepted the ordinary runtime log. The
 run was started once with the command above.
 
-**Outcome: no usable result.** The run made 17 model calls and all runtime
-checks held, but the final summary raised `KeyError` and the entry point
+**Outcome: no usable result.** The run made 17 model calls and reached the
+final summary, which implies no runtime check stopped it, but the final summary raised `KeyError` and the entry point
 wrote only `{"status": "blocked", "reason": "KeyError"}`. Every reply,
 navigation ledger, and grade was discarded. The output is preserved as
 written: `scored/amendment-1-run-001.json`, SHA-256
@@ -264,7 +268,9 @@ written: `scored/amendment-1-run-001.json`, SHA-256
 **Cause.** When the extractor rejects a reply, the grader returned a result
 with no `combined` verdict, and the completion summary indexed that key.
 Because the failure came only after all four arms had run, at least one
-reply was rejected by the extractor. Which one, and why, is not recoverable.
+reply was rejected by the extractor. This is an inference from the code: at
+the time of the run, a rejected extraction was the only grade shape without
+that key. Which reply, and why, is not recoverable.
 The defect predates the amendment. The scripted tests replaced the grader
 with a stub, so nothing exercised a rejected reply through the summary, and
 the independent review did not flag it. Its finding about a late exception
@@ -276,10 +282,10 @@ holds no prompt or reply text):
 
 | Arm | Calls | Prompt tokens, implementation | Generated tokens, implementation |
 |---|---|---:|---:|
-| Qwen3:8B, A | 1 implementation | 962 | 292 |
-| Qwen3:8B, B | 5 navigation, 1 implementation | 733 | 217 |
-| Qwen2.5-Coder:7B, A | 1 implementation | 954 | 247 |
-| Qwen2.5-Coder:7B, B | 8 navigation, 1 implementation | 725 | 246 |
+| Qwen3:8B, A | 1 implementation | 962 | 293 |
+| Qwen3:8B, B | 5 navigation, 1 implementation | 733 | 218 |
+| Qwen2.5-Coder:7B, A | 1 implementation | 954 | 248 |
+| Qwen2.5-Coder:7B, B | 8 navigation, 1 implementation | 725 | 247 |
 
 - The runtime allocated a per-sequence context of 5,376 for every call,
   above the requested 5,126, with one sequence. No call was truncated.
@@ -291,6 +297,12 @@ holds no prompt or reply text):
 - Both B implementation prompts were smaller than the curated A prompts, so
   each model read fewer files than the curated set before implementing.
 - Qwen3 ended navigation after five decisions; Qwen2.5-Coder used all eight.
+
+The log carries no request or arm identifier. The assignment of calls to
+arms, and the split into 4 implementation and 13 navigation calls, are
+inferred from the frozen matrix order and the token pattern. Generated
+token counts are the runtime's own evaluation counts; an earlier version of
+this table was one lower on each row because it subtracted token positions.
 
 These are observations about the runtime and prompt sizes. They are not
 task results: no pass, fail, or format verdict exists for any arm.
@@ -307,6 +319,108 @@ same frozen matrix and needs its own owner approval. It would use a new
 output name, since the entry point refuses to overwrite. Inference is not
 authorized.
 
+## Second independent review (2026-12-07) and follow-up
+
+The reviewer re-read the wiring read-only after run 001. It confirmed the
+run-001 defect fixed, found no regression in its six earlier findings, and
+confirmed the parent 22,830 path unchanged. It advised against a second run
+until a durability defect was fixed or accepted, and noted this report was
+stale. Disposition:
+
+| Finding | Disposition |
+|---|---|
+| Results were saved per arm, not per call. A process death or an unexpected error inside an arm could lose up to nine spent calls. | **Fixed.** Every reply is appended to a call journal and forced to disk as soon as the runtime returns it, before any check or grading. |
+| A call rejected by a post-call check (log, token parity, context) was spent but its reply was not kept. | **Fixed** by the same journal. |
+| An idle or version check that stops a navigation call before a request was counted as a navigation attempt. | **Fixed.** It is recorded as a preflight stop and not counted. |
+| An unexpected error in the navigation loop or after the implementation reply lost the whole arm. | **Fixed.** The arm is kept as infrastructure-incomplete. |
+| The arm sidecar writer was unguarded and the final report could be written half-serialised. | **Fixed.** A sidecar failure is recorded, not raised. The report is serialised fully before it is written, then forced to disk. |
+| The summary still indexed the implementation status directly. | **Fixed.** |
+| The exactly-one-load rule can stop a valid call if another client loads a model or a record arrives late. | **Accepted, not changed.** It fails safe: the run stops and the reply is now kept. In run 001 all 17 calls wrote exactly one record. |
+| Free GPU memory is checked at entry, not before every call. | **Accepted, not changed.** |
+| Broad exception handling can label a programming defect as an infrastructure result. | **Accepted.** The error type is recorded on the arm. |
+| No test drives the parent entry path through the new sidecars. | **Open.** The parent path is a recorded no-go and is not planned to run. |
+| Run-001 evidence: generated-token figures one low; several statements were inferences. | **Corrected** in "Scored run 001" above. |
+| This report's validation counts and source hashes were stale. | **Corrected.** |
+
+Not fixable offline: process death between the runtime finishing a reply and
+the journal write; real runtime, reload, and log-flush behaviour; a model
+reply shape the scripted client does not produce.
+
+A second run would now write three files beside each other: the report, an
+arms sidecar (`.arms.json`), and the call journal (`.calls.jsonl`).
+
+Current source hashes: `experiment.py` `cfc871ffe3b16e96d8e8ccc2df69657908a74b47eb25e797fcdeebbc10de6d6b`,
+`controller.py` `fa9920a8ff76a765ba1b660a742f80036ce5039cb260c050e6f0f24ddaef5d36`,
+`grader.py` `23d27c5c88ce57be23ee17656ce3cc124500a05cb62449e26f0e287f34693405`.
+These follow-up changes have not been independently reviewed.
+
+## Scored run 002 (2026-12-07) - complete; no arm succeeded
+
+The owner approved a second run of the same frozen matrix. It ran once, with
+no retries, and wrote a full report.
+
+- Output `scored/amendment-1-run-002.json`, SHA-256
+  `e2f3f1faae019493091296ac55ea41ee3219a659833ed6c78ae046b59412c134`; arms
+  sidecar `c089541ad2ea507f278dfe53396e30d24b469b0695d7f8933ec53dc642c3c96b`;
+  call journal `f6c5043fa8a60457d0dc65ed8bddfc0cccfd6a73c21e166eb2a76da80d5edc0d`
+  (17 lines). All are under the ignored `work/local/` directory.
+- Source at run time: `experiment.py` `cfc871ff...`, `controller.py`
+  `fa9920a8...`, `grader.py` `23d27c5c...`, as listed above. These had not
+  been independently reviewed.
+- 17 calls: 13 navigation, 4 implementation. Experiment complete: 4 of 4
+  implementation calls completed. **Task successes: 0 of 4.**
+
+| Model | Condition | Navigation | Extraction | Behaviour checks | Result |
+|---|---|---|---|---|---|
+| qwen3:8b | A | none | accepted | 18 of 33 checks passed | fail |
+| qwen3:8b | B | 5 decisions, finished | accepted | 30 of 33 checks passed | fail |
+| qwen2.5-coder:7b | A | none | rejected (unknown or duplicate output path) | not run | ungraded |
+| qwen2.5-coder:7b | B | 8 decisions, budget_exhausted | rejected (unknown or duplicate output path) | not run | ungraded |
+
+Runtime checks, every call: context 5,376 allocated for the 5,126 request;
+runtime prompt count equal to the offline count; one load record; no reply
+reached its output limit.
+
+What the replies show:
+
+- **Qwen3:8B, curated (A).** Sorts by the priority word as text, which gives
+  alphabetical order, not high-medium-low. It does not reject unsupported
+  sort values.
+- **Qwen3:8B, self-navigated (B).** Rejects unsupported values and passes
+  the sort option through, but never sorts.
+- **Qwen2.5-Coder:7B, both conditions.** Wrote file headings as
+  `=== cli.py ===` instead of the required bare path line, so the extractor
+  rejected both replies and nothing was executed. These replies were not
+  graded for behaviour. Read by eye, the A reply sorts by the priority word
+  in reverse and the B reply reads `priority` as an attribute of a
+  dictionary; neither would be expected to pass, but that is a reading, not
+  a graded result.
+- **Navigation.** Both models reached the same two files, `cli.py` and
+  `service.py`, and neither read `store.py` or `formatting.py`, which the
+  curated set includes. Qwen3 finished in five decisions. Qwen2.5-Coder's
+  first reply was wrapped in a code fence and counted as invalid; it then
+  repeated searches and reads until the eight-decision budget ran out
+  without declaring it was finished.
+
+A confound in the frozen prompt, noted after the run: the prompt shows the
+source files to the model under headings of the form `=== store.py ===`,
+while asking for each output filename on its own line. Qwen2.5-Coder
+reproduced the prompt's own heading style. The instruction is unambiguous
+and Qwen3 followed it, so the rejections stand under the frozen contract,
+but the two ungraded arms measure format compliance under a misleading
+example, not coding ability. Changing the prompt or the extractor would be
+a new contract version, not a correction to this run.
+
+Qwen3's failed checks: in A, every priority-sort check and every
+unsupported-value check; in B, only the three priority-sort checks.
+
+Limits on what this shows: one task, one attempt per arm, two models.
+It cannot rank the models or settle whether self-navigation helps. Token
+counts in run 002 match those seen in the runtime log for run 001 call for
+call, which is consistent with run 001 having produced the same replies, but
+run 001's replies were not kept.
+
 Task 2's original repair remains unsuccessful and its thirteen blocked checks
-remain unverified. Apart from the 17 calls of scored run 001, no inference, model loading, downloads, production-router
-changes, commits, or pushes occurred.
+remain unverified. Apart from the 17 calls each of scored runs 001 and 002, no inference, model
+loading, downloads, or production-router changes occurred. The owner approved one
+commit, 1c80c9b, which is on the remote. Later changes are uncommitted.

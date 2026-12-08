@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 from dataclasses import replace
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -46,7 +47,7 @@ def as_wire(messages):
 
 def completion_report(arms):
     attempts = sum(arm["implementation"].get("attempted", False) for arm in arms)
-    statuses = Counter(arm["implementation"]["status"] for arm in arms)
+    statuses = Counter(arm["implementation"].get("status") for arm in arms)
     complete = statuses["completed"]
     navigation = sum((arm.get("navigation") or {}).get("decisions", 0) for arm in arms)
     graded = sum(arm["grade"].get("behavior") in ("pass", "fail") for arm in arms)
@@ -157,9 +158,14 @@ def failed_call_reason(error):
     return type(error).__name__
 
 
-def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None, checkpoint=None):
-    """Run the frozen matrix. ``checkpoint`` receives the arms after each one finishes,
-    so spent calls are on disk before anything later can fail."""
+def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None, checkpoint=None,
+               journal=None):
+    """Run the frozen matrix.
+
+    ``journal`` receives every reply as soon as the runtime returns it, before
+    any check that could reject the call. ``checkpoint`` receives the arms after
+    each one finishes. Together they keep spent calls on disk whatever fails later.
+    """
     if amendment is not None and not runtime_version:
         raise ValueError("the amended run needs the certified runtime version")
     image = subprocess.run(
@@ -198,12 +204,24 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
                     if reserve == 1024 and gate["sha256"] != expected["sha256"]:
                         raise RuntimeError("assembled request differs from the preflighted request")
                     if amendment is not None:
-                        runtime_idle(selected["base_url"], runtime_version)
+                        try:
+                            runtime_idle(selected["base_url"], runtime_version)
+                        except Exception as exc:
+                            exc.call_sent = False  # no request left; navigation must not count it
+                            raise
                     mark = log_mark(log_path)
                     if reserve == 1024:
                         attempted = True
                     answer = client.invoke(messages)
                     metadata = answer.response_metadata
+                    if journal is not None:
+                        journal({
+                            "model": model, "condition": condition, "num_predict": reserve,
+                            "log_offset": mark["offset"], "request_sha256": gate.get("sha256"),
+                            "content": answer.content,
+                            "metadata": {key: metadata.get(key) for key in
+                                         ("done_reason", "prompt_eval_count", "eval_count")},
+                        })
                     if metadata.get("done_reason") not in STOP_REASONS:
                         raise RuntimeError("unknown generation termination")
                     log_intact(log_path, mark)
@@ -239,7 +257,11 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
                         answer = client.invoke(as_messages(messages))
                         return Reply(answer.content, answer.response_metadata["done_reason"] == "length")
 
-                    nav = run_navigation(current, generate)
+                    try:
+                        nav = run_navigation(current, generate)
+                    except Exception as exc:  # replies are in the journal; keep the arm
+                        nav = {"status": "infrastructure_incomplete", "ledger": [], "messages": [],
+                               "decisions": 0, "blocked_preflight": None, "error": type(exc).__name__}
                 preflight = None
                 if nav and nav["status"] == "infrastructure_incomplete":
                     implementation = {"status": "blocked", "reason": "navigation_incomplete"}
@@ -265,13 +287,12 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
                         )
                         try:
                             answer = responder.respond("coding", [HumanMessage(content=messages[1]["content"])])
+                            implementation.update(status="completed", response=answer.content)
                         except IncompleteResultError as exc:
                             implementation.update(status="truncated", response=exc.partial_reply.content)
                         except Exception as exc:
                             implementation.update(status="infrastructure_incomplete", reason=failed_call_reason(exc))
                             stop = True
-                        else:
-                            implementation.update(status="completed", response=answer.content)
             implementation["attempted"] = attempted
             try:
                 grade = grade_implementation(benchmark, implementation)
@@ -344,25 +365,45 @@ def main(argv=None):
             return 2
     output.parent.mkdir(parents=True, exist_ok=True)
     partial = output.with_name(output.stem + ".arms.json")
+    calls = output.with_name(output.stem + ".calls.jsonl")
     kept = []
+    sidecar_errors = []
+
+    def journal(entry):
+        # One line per reply, forced to disk before the call is checked or graded.
+        with calls.open("a", encoding="utf-8") as record:
+            record.write(json.dumps(entry, ensure_ascii=True, default=repr) + "\n")
+            record.flush()
+            os.fsync(record.fileno())
 
     def checkpoint(arms):
         kept[:] = arms
-        scratch = partial.with_name(partial.name + ".tmp")
-        scratch.write_text(json.dumps({"arms": arms}, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
-        scratch.replace(partial)
+        try:
+            scratch = partial.with_name(partial.name + ".tmp")
+            scratch.write_text(json.dumps({"arms": arms}, indent=2, ensure_ascii=True, default=repr) + "\n",
+                               encoding="utf-8")
+            scratch.replace(partial)
+        except Exception as exc:  # the journal and the final report still hold the data
+            sidecar_errors.append(type(exc).__name__)
 
     with output.open("x", encoding="utf-8") as stream:
         try:
             report = run_matrix(benchmark, config, args.runner_log, amendment,
-                                runtime["version"] if runtime else None, checkpoint)
+                                runtime["version"] if runtime else None, checkpoint, journal=journal)
             report["runtime_gate"] = runtime
         except Exception as exc:
             # Keep whatever was generated; only the summary is missing.
             report = {"status": "blocked", "reason": type(exc).__name__, "detail": str(exc)[:200],
                       "arms": kept}
-        json.dump(report, stream, indent=2, ensure_ascii=True)
-        stream.write("\n")
+        report["sidecars"] = {"arms": partial.name, "calls": calls.name, "errors": sidecar_errors}
+        try:
+            body = json.dumps(report, indent=2, ensure_ascii=True, default=repr)
+        except Exception as exc:  # serialise fully before writing, so the file is never half a report
+            body = json.dumps({"status": "blocked", "reason": "report_serialization",
+                               "detail": type(exc).__name__, "sidecars": report["sidecars"]}, indent=2)
+        stream.write(body + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
     return 0 if report.get("summary", {}).get("complete_experiment") else 1
 
 
