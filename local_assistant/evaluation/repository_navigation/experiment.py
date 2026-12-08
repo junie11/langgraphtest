@@ -28,6 +28,17 @@ WIRE_ROLES = {"system": "system", "human": "user", "ai": "assistant"}
 STOP_REASONS = {"stop", "length"}
 
 
+def encode(payload, **options):
+    found = []
+
+    def substitute(value):
+        name = type(value).__name__
+        found.append(name)
+        return {"unserialisable": name, "repr": repr(value)}
+
+    return json.dumps(payload, ensure_ascii=True, default=substitute, **options), found
+
+
 def frozen_config(base_config, benchmark, model):
     config = candidate_config(base_config, model, "coding")
     config["execution"].update(num_ctx=benchmark.context_cap,
@@ -236,13 +247,18 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
                     answer = client.invoke(messages)
                     metadata = answer.response_metadata
                     if journal is not None:
-                        journal({
+                        entry = {
                             "model": model, "condition": condition, "num_predict": reserve,
                             "log_offset": mark["offset"], "request_sha256": gate.get("sha256"),
                             "content": answer.content,
                             "metadata": {key: metadata.get(key) for key in
                                          ("done_reason", "prompt_eval_count", "eval_count")},
-                        })
+                        }
+                        try:
+                            journal(entry)
+                        except Exception as exc:
+                            exc.call_stage = "journal"
+                            raise
                     if metadata.get("done_reason") not in STOP_REASONS:
                         raise RuntimeError("unknown generation termination")
                     log_intact(log_path, mark)
@@ -398,19 +414,32 @@ def main(argv=None):
     kept = []
     sidecar_errors = []
 
+    def note_sidecar_error(error):
+        if error not in sidecar_errors:
+            sidecar_errors.append(error)
+
     def journal(entry):
         # One line per reply, forced to disk before the call is checked or graded.
-        with calls.open("a", encoding="utf-8") as record:
-            record.write(json.dumps(entry, ensure_ascii=True, default=repr) + "\n")
-            record.flush()
-            os.fsync(record.fileno())
+        try:
+            line, found = encode(entry)
+            for name in found:
+                note_sidecar_error(f"calls:unserialisable:{name}")
+            with calls.open("a", encoding="utf-8") as record:
+                record.write(line + "\n")
+                record.flush()
+                os.fsync(record.fileno())
+        except Exception as exc:
+            note_sidecar_error(f"calls:{type(exc).__name__}")
+            raise
 
     def checkpoint(arms):
         kept[:] = arms
         try:
             scratch = partial.with_name(partial.name + ".tmp")
-            scratch.write_text(json.dumps({"arms": arms}, indent=2, ensure_ascii=True, default=repr) + "\n",
-                               encoding="utf-8")
+            body, found = encode({"arms": arms}, indent=2)
+            for name in found:
+                note_sidecar_error(f"arms:unserialisable:{name}")
+            scratch.write_text(body + "\n", encoding="utf-8")
             scratch.replace(partial)
         except Exception as exc:  # the journal and the final report still hold the data
             sidecar_errors.append(type(exc).__name__)
@@ -426,7 +455,11 @@ def main(argv=None):
                       "arms": kept}
         report["sidecars"] = {"arms": partial.name, "calls": calls.name, "errors": sidecar_errors}
         try:
-            body = json.dumps(report, indent=2, ensure_ascii=True, default=repr)
+            body, found = encode(report, indent=2)
+            if found:
+                for name in found:
+                    note_sidecar_error(f"report:unserialisable:{name}")
+                body, _ = encode(report, indent=2)
         except Exception as exc:  # serialise fully before writing, so the file is never half a report
             body = json.dumps({"status": "blocked", "reason": "report_serialization",
                                "detail": type(exc).__name__, "sidecars": report["sidecars"]}, indent=2)

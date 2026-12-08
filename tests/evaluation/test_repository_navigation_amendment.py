@@ -365,10 +365,134 @@ def test_entry_point_keeps_arms_when_the_run_fails_late(benchmark, monkeypatch, 
         assert json.loads((allowed / "out.arms.json").read_text()) == {"arms": [arm]}
         lines = (allowed / "out.calls.jsonl").read_text().splitlines()
         assert len(lines) == 1 and json.loads(lines[0])["content"] == "reply kept before any check"
-        assert report["sidecars"] == {"arms": "out.arms.json", "calls": "out.calls.jsonl", "errors": []}
+        assert report["sidecars"] == {
+            "arms": "out.arms.json", "calls": "out.calls.jsonl", "errors": ["calls:unserialisable:object"],
+        }
     finally:
         import shutil as cleanup
         cleanup.rmtree(allowed, ignore_errors=True)
+
+
+def main_test_args(benchmark, monkeypatch, tmp_path):
+    allowed = ROOT / "work/local/repository-navigation" / f"pytest-{tmp_path.name}"
+    log = tmp_path / "runner.log"
+    log.write_text("")
+    readiness = {
+        "status": "go", "freeze_sha256": digest((FIXTURES / "freeze.json").read_bytes()),
+        "model_digests": {name: spec["digest"] for name, spec in
+                          benchmark.freeze["model_limit_evidence"]["models"].items()},
+        "amendment_sha256": APPROVAL_SHA256, "shared_num_ctx": CAP,
+        "runner_log_path_sha256": digest(str(log.resolve()).encode()),
+        "gates": {"template": True, "fake_transport": True, "memory": True, "runner_log": True},
+        "runtime": {"version": VERSION}, "models": {"m": {"memory": {"estimated_required_free_mib": 1}}},
+    }
+    path = tmp_path / "readiness.json"
+    path.write_text(json.dumps(readiness))
+    monkeypatch.setattr(experiment, "runtime_gate", lambda *_a: {"version": VERSION})
+    monkeypatch.setattr(experiment, "load_effective_config", lambda: {"base_url": "http://127.0.0.1:11434"})
+    return allowed, [
+        "--readiness", str(path), "--readiness-sha256", digest(path.read_bytes()),
+        "--runner-log", str(log), "--output", str(allowed / "out.json"),
+        "--context-amendment-1", "--model-root", str(tmp_path), "--approve-inference",
+    ]
+
+
+def test_entry_point_reports_caught_journal_failure(benchmark, monkeypatch, tmp_path):
+    allowed, argv = main_test_args(benchmark, monkeypatch, tmp_path)
+    caught = []
+
+    def catches_journal_failure(*_args, journal):
+        try:
+            journal({"content": "synthetic reply"})
+        except Exception as exc:
+            caught.append(type(exc))
+        return {"arms": []}
+
+    monkeypatch.setattr(experiment, "run_matrix", catches_journal_failure)
+    try:
+        (allowed / "out.calls.jsonl").mkdir(parents=True)
+        assert experiment.main(argv) == 1
+        assert caught == [IsADirectoryError]
+        report = json.loads((allowed / "out.json").read_text())
+        assert report["sidecars"]["errors"] == ["calls:IsADirectoryError"]
+    finally:
+        import shutil as cleanup
+        cleanup.rmtree(allowed, ignore_errors=True)
+
+
+def test_entry_point_marks_unserialisable_values_in_all_outputs(benchmark, monkeypatch, tmp_path):
+    allowed, argv = main_test_args(benchmark, monkeypatch, tmp_path)
+
+    class OddValue:
+        def __repr__(self):
+            return "synthetic odd value"
+
+    entry = {"odd": OddValue()}
+
+    def returns_odd_values(*args, journal):
+        checkpoint = args[-1]
+        journal(entry)
+        journal(entry)
+        checkpoint([entry])
+        checkpoint([entry, entry])
+        return {"arms": [entry, entry]}
+
+    monkeypatch.setattr(experiment, "run_matrix", returns_odd_values)
+    try:
+        assert experiment.main(argv) == 1
+        expected = {"odd": {"unserialisable": "OddValue", "repr": "synthetic odd value"}}
+        lines = (allowed / "out.calls.jsonl").read_text().splitlines()
+        assert [json.loads(line) for line in lines] == [expected, expected]
+        assert json.loads((allowed / "out.arms.json").read_text()) == {"arms": [expected, expected]}
+        report = json.loads((allowed / "out.json").read_text())
+        assert report["arms"] == [expected, expected]
+        assert report["sidecars"]["errors"] == [
+            "calls:unserialisable:OddValue", "arms:unserialisable:OddValue", "report:unserialisable:OddValue",
+        ]
+    finally:
+        import shutil as cleanup
+        cleanup.rmtree(allowed, ignore_errors=True)
+
+
+def test_encode_preserves_json_only_output():
+    payload = {"reply": "caf\u00e9", "nested": [42, True, None, {"key": "value"}]}
+    assert experiment.encode(payload) == (json.dumps(payload, ensure_ascii=True), [])
+    assert experiment.encode(payload, indent=2) == (json.dumps(payload, indent=2, ensure_ascii=True), [])
+
+
+def test_implementation_journal_failure_counts_as_an_attempt(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+
+    def broken_journal(_entry):
+        raise OSError("synthetic journal failure")
+
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION, journal=broken_journal)
+    implementation = report["arms"][0]["implementation"]
+    assert implementation["status"] == "infrastructure_incomplete"
+    assert implementation["cause"] == "journal"
+    assert implementation["attempted"] is True
+    assert "call_sent" not in implementation
+    assert len(calls) == 1
+
+
+def test_navigation_journal_failure_counts_as_a_decision(benchmark, record, monkeypatch, tmp_path):
+    log, calls = scripted_runtime(benchmark, monkeypatch, tmp_path)
+    config = json.loads((ROOT / "config/model_roles.example.yaml").read_text())
+    entries = []
+
+    def broken_journal(entry):
+        entries.append(entry)
+        if len(entries) == 2:
+            raise OSError("synthetic journal failure")
+
+    report = run_matrix(benchmark, config, log, StubAmendment(record), VERSION, journal=broken_journal)
+    navigation = report["arms"][1]["navigation"]
+    assert len(calls) == 2
+    assert navigation["status"] == "infrastructure_incomplete"
+    assert navigation["decisions"] == 1
+    assert navigation["ledger"][-1]["cause"] == "journal"
+    assert navigation["ledger"][-1].get("stage") != "preflight"
 
 
 def test_every_reply_is_journaled_before_it_is_checked(benchmark, record, monkeypatch, tmp_path):
