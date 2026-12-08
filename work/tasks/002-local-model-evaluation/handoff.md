@@ -637,7 +637,9 @@ proposal, validation), and modified
 - Accepted, unchanged: the exactly-one-load rule can stop a valid call; free
   memory is checked only at entry.
 - These changes are uncommitted and not independently reviewed. Inference is
-  not authorized; a second run needs new owner approval.
+  not authorized; a second run needs new owner approval. Closed since: the
+  run-002 code was reviewed three times and fixes were committed locally.
+  See the final section of this handoff.
 
 ## Scored run 002 (2026-12-07) - complete, 0 of 4 task successes
 
@@ -650,8 +652,61 @@ proposal, validation), and modified
 - A single attempt per arm on one task; not a ranking. Details are in
   `repository_navigation_v1_amendment_1_readiness.md`.
 - The source used for the run is uncommitted and not independently reviewed.
-  No further inference is authorized.
+  No further inference is authorized. Closed since: the run-002 code was
+  reviewed three times and fixes were committed locally. See the final section.
 - Confound noted after run 002: the frozen prompt shows source files under
   `=== name ===` headings, the style Qwen2.5-Coder copied into its output.
   The rejections stand under the frozen contract; any prompt or extractor
   change is a new contract version.
+
+## Run-002 code reviewed and failure recording fixed (after c9db161, through 77040b5) - 77040b5 has no independent review
+
+- Otter Pro (DeepSeek through opencode) reviewed the run-002 code three
+  times, closing the open item on independent review of the code that ran
+  run 002. The four fix commits are local on main. None were pushed.
+- Review 1 (review-892d1d71) requested changes. All five findings concerned
+  failure recording. None concerned grading. efb5139 and 5ae60f6 fixed them.
+- Review 2 (review-4384ac2d) confirmed the five fixes and raised four
+  follow-ups, fixed in 4ae0dda. The owner deliberately left the controller
+  structure in place without making it return its real ledger after a
+  crash. Replies remain in the calls journal.
+- Review 3 (review-e55ede2d) confirmed everything except one gap. A failure
+  raised by the model call itself recorded no cause. 77040b5 records the
+  stage as `invoke` and still counts the call as an attempt.
+- 77040b5 is a three-line change that was read and tested. Otter Pro has
+  not re-reviewed it. It has no independent review.
+- Only failure paths changed. No prompt, grader, extractor or arm changed.
+  No existing run record was edited. A run with no failures produces the
+  same record as before.
+- In failure records, `sidecars.errors` now holds labelled entries in place
+  of bare type names. Failed arms and ledger entries can carry `cause`,
+  `call_sent` and `stage`. Comparisons of a new failed run with run 002 must
+  allow for these differences.
+- The four commits added 19 tests. Each was checked to fail without its fix.
+- Recorded test state on main at 77040b5:
+  - `.venv/bin/python -m pytest -q tests`: 228 passed, 15 skipped, 1 failed.
+    The known baseline failure is
+    `tests/receipts/test_organizer.py::test_apply_refuses_name_collision`.
+    The suite is not green.
+  - `.venv/bin/python -m pytest -q` from the repository root stops at
+    collection because two untracked `smoke_test.py` files under
+    `work/local/execution-repair/` share a module name. This is unrelated
+    to the four commits and remains open.
+  - `.venv/bin/python scripts/workflow.py validate` passes.
+- The heading confound in the run-002 prompt remains open and left
+  `qwen2.5-coder:7b` ungraded. Fixing it requires a new experiment version
+  with its own approval. The owner still decides what follows the experiment.
+  No further inference is authorized. Task 2's repair remains unsuccessful
+  and its 13 blocked checks remain unverified.
+- The LangGraph orchestrator at `~/projects/orchestratortest` ran the work
+  in separate git worktrees. Claude planned, Claude then Codex implemented,
+  Codex then Claude reviewed, and Otter Pro was the independent reviewer.
+  The owner approved each plan, and the owner's Claude Code session committed
+  each result. Review records are in `~/projects/orchestratortest/runs/`.
+- Per-commit details are in
+  `repository_navigation_v1_amendment_1_readiness.md`.
+
+This documentation-only update changed `handoff.md`,
+`repository_navigation_v1_amendment_1_readiness.md` and `work/active.yaml`.
+No code, test, fixture, config or run record changed. This update made no
+commit. The next step is the owner's decision on what follows the experiment.

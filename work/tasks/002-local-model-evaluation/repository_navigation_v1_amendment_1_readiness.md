@@ -4,6 +4,8 @@
 > calls and its report was lost to a summary defect. See "Scored run 001"
 > below. Scored run 002 then completed with 0 of 4 task successes. See
 > "Scored run 002". No further run is authorized.
+>
+> **Update, after c9db161:** Otter Pro has since reviewed the code that ran run 002 three times. Four local commits on main fixed failure recording. The last has no independent review. See [the final section](#run-002-code-reviews-and-failure-recording-fixes-after-c9db161-through-77040b5). No further run is authorized.
 
 **Offline verdict: go for separate inference approval. Inference is not
 authorized.** The owner approved context amendment 1 on 2026-12-07 by proposal
@@ -352,7 +354,10 @@ arms sidecar (`.arms.json`), and the call journal (`.calls.jsonl`).
 Current source hashes: `experiment.py` `cfc871ffe3b16e96d8e8ccc2df69657908a74b47eb25e797fcdeebbc10de6d6b`,
 `controller.py` `fa9920a8ff76a765ba1b660a742f80036ce5039cb260c050e6f0f24ddaef5d36`,
 `grader.py` `23d27c5c88ce57be23ee17656ce3cc124500a05cb62449e26f0e287f34693405`.
-These follow-up changes have not been independently reviewed.
+These hashes describe the source as it ran run 002. This report records no
+newer source hashes.
+These follow-up changes have not been independently reviewed. Closed since:
+see "Run-002 code reviews and failure-recording fixes" below.
 
 ## Scored run 002 (2026-12-07) - complete; no arm succeeded
 
@@ -366,7 +371,8 @@ no retries, and wrote a full report.
   (17 lines). All are under the ignored `work/local/` directory.
 - Source at run time: `experiment.py` `cfc871ff...`, `controller.py`
   `fa9920a8...`, `grader.py` `23d27c5c...`, as listed above. These had not
-  been independently reviewed.
+  been independently reviewed. Closed since: see "Run-002 code reviews and
+  failure-recording fixes" below.
 - 17 calls: 13 navigation, 4 implementation. Experiment complete: 4 of 4
   implementation calls completed. **Task successes: 0 of 4.**
 
@@ -423,4 +429,68 @@ run 001's replies were not kept.
 Task 2's original repair remains unsuccessful and its thirteen blocked checks
 remain unverified. Apart from the 17 calls each of scored runs 001 and 002, no inference, model
 loading, downloads, or production-router changes occurred. The owner approved one
-commit, 1c80c9b, which is on the remote. Later changes are uncommitted.
+commit, 1c80c9b, which is on the remote. Later changes are uncommitted. Update:
+see "Run-002 code reviews and failure-recording fixes" below.
+
+## Run-002 code reviews and failure-recording fixes (after c9db161, through 77040b5)
+
+Otter Pro (DeepSeek through opencode) reviewed the run-002 code three times,
+closing the open item on independent review of the code that ran run 002.
+All four fix commits are local on main. None were pushed.
+
+| Review | Outcome | Fixed in |
+|---|---|---|
+| review-892d1d71 | Changes requested. Five findings, all about failure recording and none about grading. | efb5139, 5ae60f6 |
+| review-4384ac2d | Confirmed the five fixes and raised four follow-ups. | 4ae0dda |
+| review-e55ede2d | Confirmed everything except one gap. A failure raised by the model call itself recorded no cause. | 77040b5 |
+
+- efb5139 counts navigation requests just before sending so a crash keeps
+  the true count. It marks every failure before a request is sent with
+  `call_sent=False` and a named cause. A transcript-extension failure records
+  the `stage` and error.
+- 5ae60f6 lists calls-journal write failures in the report's
+  `sidecars.errors`. It removes `default=repr` from `json.dumps`, replaces
+  unserialisable values with a marked placeholder and lists them in
+  `sidecars.errors`.
+- 4ae0dda labels earlier requests `sent_unrecorded` after a navigation crash
+  and marks only the last as the fault. Failures after a request is sent
+  record which step failed. Arms-sidecar write failures use the labelled,
+  de-duplicated form. Unserialisable dictionary keys are marked, so the
+  report no longer collapses to a stub in that case.
+- 77040b5 records the `stage` as `invoke` for a failure raised by the model
+  call itself. The call still counts as an attempt.
+
+The owner chose to leave the controller structure in place without making
+it return its real ledger after a crash. The replies remain in the calls
+journal.
+
+77040b5 is a three-line change that was read and tested. Otter Pro has not
+re-reviewed it. It has no independent review.
+
+Only failure paths changed. No prompt, grader, extractor or arm changed.
+No existing run record was edited. A run with no failures produces the
+same record as before.
+
+In failure records, `sidecars.errors` now holds labelled entries in place of
+bare type names. Failed arms and ledger entries can carry `cause`,
+`call_sent` and `stage`. Comparisons of a new failed run with run 002 must
+allow for these differences.
+
+The four commits added 19 tests. Each was checked to fail without its fix.
+
+**Recorded validation on main at 77040b5**
+
+- `.venv/bin/python -m pytest -q tests`: **228 passed, 15 skipped, 1 failed**.
+  The known baseline failure is
+  `tests/receipts/test_organizer.py::test_apply_refuses_name_collision`.
+  The suite is not green.
+- `.venv/bin/python -m pytest -q` from the repository root stops at
+  collection because two untracked `smoke_test.py` files under
+  `work/local/execution-repair/` share a module name. This is unrelated to
+  the four commits and remains open.
+- `.venv/bin/python scripts/workflow.py validate` passes.
+
+The heading confound in the run-002 prompt remains open and left
+`qwen2.5-coder:7b` ungraded. Fixing it requires a new experiment version
+with its own approval. The owner still decides what follows the experiment.
+No further run is authorized.
