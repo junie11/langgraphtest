@@ -710,3 +710,128 @@ This documentation-only update changed `handoff.md`,
 `repository_navigation_v1_amendment_1_readiness.md` and `work/active.yaml`.
 No code, test, fixture, config or run record changed. This update made no
 commit. The next step is the owner's decision on what follows the experiment.
+
+## Repository-navigation version 2 defined (2026-12-08) - offline only; inference not authorised
+
+- Local main received only the three reviewed Task 002 notes from the
+  orchestrator worktree in `e7aa091`. No push. The standing record-keeping
+  instruction was added to `AGENTS.md` after that commit.
+- The uncommitted version 2 changes are
+  `evals/fixtures/repository_navigation_v2/freeze.json`,
+  `local_assistant/evaluation/repository_navigation/controller.py`,
+  `local_assistant/evaluation/repository_navigation/experiment.py`,
+  `local_assistant/evaluation/repository_navigation/readiness.py`,
+  `tests/evaluation/test_repository_navigation_v2.py`,
+  `work/tasks/002-local-model-evaluation/repository_navigation_v2_contract.md`,
+  `work/tasks/002-local-model-evaluation/repository_navigation_v2_readiness.md`,
+  this handoff, and `work/active.yaml`. Version 2 wraps files in the
+  implementation prompt with tags and reuses the parent fixture by hash.
+- With Docker and pinned-model test opt-ins disabled, the evaluation command
+  completed with `139 passed, 16 skipped in 17.10s` and workflow validation
+  printed `Workflow valid: 002-local-model-evaluation; 6 synthetic cases; 9 production-path cases; local Ollama only.`
+  `git diff --check` exited 0 with no output. The initial sandbox run
+  reported `111 passed, 16 skipped, 28 errors in 1.01s` because the
+  synthetic loopback servers could not open sockets. The rerun used test-only
+  loopback sockets. The known failure
+  `tests/receipts/test_organizer.py::test_apply_refuses_name_collision` was untouched.
+- No Ollama requests, model loads, downloads, or scored runs occurred.
+  Version 2 clearance has not been generated. The pinned-tokenizer recount
+  for the changed implementation prompts, the exhaustive B-subset audit,
+  and live runtime checks remain open. Owner approval of the version 2
+  contract is pending. `architecture.drawio` was not regenerated.
+- Next step: owner approval is needed before any version-2 scored run.
+
+## Repository-navigation version 2 review fixes (2026-12-08)
+
+The owner requested implementation of the five findings from
+`review-a896b7e4` against the existing version 2 work. The owner limited work
+to offline checks, prohibited commits and inference, required preservation
+of version 1 artefacts, and authorized edits under `work/` for record-keeping.
+Started on `orchestratortest/7a888592` at
+`7c6afe5523bb2769dfc3e5dc08d5191870599be3`, the harness snapshot of the
+uncommitted work. Initial `git status --short` was empty.
+
+1. Restored the version 1 readiness key sets and the exact matrix report
+   key order from `e7aa091`. Comparison found no other version 1 report
+   difference to restore. Only version 2 emits `contract_version`.
+2. Bound version 2 approval loading, matrix execution, readiness auditing,
+   and the experiment entry point to the freeze-named approval hash.
+3. Made the matrix runner refuse a missing version 2 amendment before
+   checking Docker or doing runtime work.
+4. Added a clearance case with version 2 and the version 1 freeze hash.
+   It exits 2 at the readiness gate.
+5. Added default-suite synthetic audit coverage for version 2, including
+   the proposal-bound failure when the largest vector counts one token
+   short. The readiness report lists the measurements still outstanding.
+
+The contract wording changed the pinned contract document hash. Re-pinning
+that field changed the version 2 freeze from `aadb7ac3bf301b546020cc30d0b1ec00b0bb667369828fd6c1fa4f6f38b9e9b6`
+to `4e5c934edf225b4b21d97c8e664be496746d06b0228d514240165f264f2b52d2`. No prior version 2 clearance existed.
+
+Changed paths:
+
+- `local_assistant/evaluation/repository_navigation/context_amendment.py`
+- `local_assistant/evaluation/repository_navigation/experiment.py`
+- `local_assistant/evaluation/repository_navigation/readiness.py`
+- `local_assistant/evaluation/repository_navigation/controller.py`
+- `evals/fixtures/repository_navigation_v2/freeze.json`
+- `tests/evaluation/test_repository_navigation_v2.py`
+- `work/tasks/002-local-model-evaluation/repository_navigation_v2_contract.md`
+- `work/tasks/002-local-model-evaluation/repository_navigation_v2_readiness.md`
+- `work/tasks/002-local-model-evaluation/handoff.md`
+- `work/active.yaml`
+
+Checks:
+
+- The requested harness command
+  `/home/j_cerasulo/projects/langgraphtest/.venv/bin/python -m pytest -q tests/evaluation && /home/j_cerasulo/projects/langgraphtest/.venv/bin/python scripts/workflow.py validate`
+  returned `111 passed, 16 skipped, 28 errors in 1.76s` at baseline and
+  `118 passed, 16 skipped, 28 errors in 1.65s` after the fixes. Both exited 1
+  with zero test failures. Sandbox socket denial caused all 28 setup errors
+  in the synthetic loopback fixtures. The escalation request failed.
+- Running `/home/j_cerasulo/projects/langgraphtest/.venv/bin/python scripts/workflow.py validate`
+  separately exited 0 and printed
+  `Workflow valid: 002-local-model-evaluation; 6 synthetic cases; 9 production-path cases; local Ollama only.`
+- Running `/home/j_cerasulo/projects/langgraphtest/.venv/bin/python -m pytest -q tests/evaluation/test_repository_navigation{,_amendment,_v2}.py`
+  exited 0 with `103 passed, 16 skipped in 0.99s`.
+- Temporary reversions caused the expected failures. Missing amendment:
+  `1 failed, 22 deselected in 0.52s`. Approval mismatch:
+  `1 failed, 22 deselected in 0.38s`. Unconditional version field in
+  readiness: `2 failed, 21 deselected in 0.44s`. Unconditional version field
+  in the matrix: `1 failed, 1 passed, 21 deselected in 0.31s`. Relaxed
+  proposal-bound check: `1 failed, 22 deselected in 0.42s`. All fixes were
+  restored before the final harness run.
+- `git diff --check` exited 0 with no output.
+
+No commit, push, inference, Ollama request, model load, download, Docker run,
+or scored run occurred. The known receipt collision failure was untouched.
+The fixes await independent re-review and a full offline harness run in an
+environment permitting synthetic loopback sockets. Real tokenizer counts,
+version 1 byte-for-byte reproduction, and the other checks listed in the
+readiness report remain open. Task 2's repair remains unsuccessful with
+13 blocked checks unverified. Owner approval is needed before generating
+version 2 clearance or performing any scored run. Inference is not authorised.
+
+## Version 2 review fixes re-reviewed and verified outside the sandbox (2026-12-08)
+
+- Closes the two items left open in the previous entry.
+- Full offline suite, run outside the implementer sandbox on the working copy
+  holding these changes: `.venv/bin/python -m pytest -q -p no:cacheprovider tests`
+  gave `1 failed, 250 passed, 16 skipped`. The one failure is the known
+  baseline `tests/receipts/test_organizer.py::test_apply_refuses_name_collision`.
+  The suite is not green. The 28 sandbox socket setup errors did not occur.
+- `.venv/bin/python scripts/workflow.py validate` passed. `git diff --check`
+  was clean.
+- The six new test functions (seven cases) were run against a temporary copy
+  with the five changed source files and the version 2 freeze reverted: none
+  passed (2 failed, 5 errored at setup). The copy was deleted.
+- Otter Pro re-reviewed the complete version 2 definition including the fixes
+  (review-4946ddbe): approve, 0 issues. It judged all five findings of
+  review-a896b7e4 fixed and version 1 loading, prompts and output unchanged.
+- Owner decisions that applied: version 2 plan approved, review-fix plan and
+  the fix/verify/re-review chain approved, standing record-keeping approved.
+- Nothing is committed or pushed. No inference, Ollama request or scored run.
+- Still open: real tokenizer counts, version 1 byte-for-byte reproduction
+  (needs the pinned model files), and version 2 clearance against its freeze.
+- Next authorised step: none without the owner. Owner approval is needed to
+  commit, and separately before any version 2 clearance or scored run.

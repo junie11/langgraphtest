@@ -12,6 +12,12 @@ from ...core.routing import LocalSpecialistResponder, specialist_system_prompt
 from ..config import candidate_config
 
 
+V1_BASE = "evals/fixtures/repository_navigation_v1"
+V1_FREEZE_SHA256 = "6798a6e3da9a4792e4dc58199166e9d3d447f39877e83dca9b96e7478b2bac2a"
+V2_FREEZE_PATH = "evals/fixtures/repository_navigation_v2/freeze.json"
+V2_FREEZE_SHA256 = "4e5c934edf225b4b21d97c8e664be496746d06b0228d514240165f264f2b52d2"
+
+
 def digest(data):
     return sha256(data).hexdigest()
 
@@ -67,17 +73,30 @@ class Benchmark:
     navigation_system: str
     implementation_system: str
     token_context: object = None
+    version: int = 1
 
     @classmethod
-    def load(cls, repo):
-        base = repo / "evals/fixtures/repository_navigation_v1"
-        freeze = json.loads(read_verified(
-            base / "freeze.json", "6798a6e3da9a4792e4dc58199166e9d3d447f39877e83dca9b96e7478b2bac2a"
-        ))
-        case = json.loads(read_verified(
-            repo / "evals/cases/repository_navigation_v1.json", freeze["case_sha256"]
-        ))
-        manifest = json.loads(read_verified(base / "manifest.json", freeze["manifest_sha256"]))
+    def load(cls, repo, version=1):
+        parent_path = f"{V1_BASE}/freeze.json"
+        case_path = "evals/cases/repository_navigation_v1.json"
+        manifest_path = f"{V1_BASE}/manifest.json"
+        fixture_root = f"{V1_BASE}/task_tracker"
+        if version == 1:
+            freeze = json.loads(read_verified(repo / parent_path, V1_FREEZE_SHA256))
+        elif version == 2:
+            freeze = json.loads(read_verified(repo / V2_FREEZE_PATH, V2_FREEZE_SHA256))
+            if (freeze["parent_freeze_path"], freeze["parent_freeze_sha256"]) != (
+                parent_path, V1_FREEZE_SHA256
+            ):
+                raise ValueError("invalid version 2 parent freeze")
+            read_verified(repo / parent_path, V1_FREEZE_SHA256)
+            case_path = freeze["case_path"]
+            manifest_path = freeze["manifest_path"]
+            fixture_root = freeze["fixture_root"]
+        else:
+            raise ValueError(f"unknown repository-navigation contract version: {version}")
+        case = json.loads(read_verified(repo / case_path, freeze["case_sha256"]))
+        manifest = json.loads(read_verified(repo / manifest_path, freeze["manifest_sha256"]))
         review = read_verified(
             repo / freeze["review_contract_path"], freeze["review_contract_sha256"]
         ).decode()
@@ -91,8 +110,8 @@ class Benchmark:
         ):
             if digest(content.encode()) != freeze[key]:
                 raise ValueError("frozen prompt hash mismatch")
-        fixture = snapshot_tree(base / "task_tracker", manifest["files"], freeze["fixture_tree_sha256"])
-        return cls(freeze, case, fixture, navigation, implementation)
+        fixture = snapshot_tree(repo / fixture_root, manifest["files"], freeze["fixture_tree_sha256"])
+        return cls(freeze, case, fixture, navigation, implementation, version=version)
 
     def shared(self, text):
         return text + "\n\n=== README.md ===\n" + self.fixture["README.md"].decode()
@@ -118,16 +137,32 @@ class Benchmark:
                     reads.setdefault(result["path"], item["decision"])
         else:
             raise ValueError("expected A or completed B")
-        prompt = self.shared(self.case["prompt"]["request"])
+        request = self.case["prompt"]["request"]
+        if self.version == 2:
+            prompt = request + "\n" + self.implementation_file("README.md", self.fixture["README.md"])
+        else:
+            prompt = self.shared(request)
         provenance = []
         for path, decision in sorted(reads.items()):
             data = self.fixture[path]
-            prompt += f"\n=== {path} ===\n" + data.decode()
+            prompt += self.implementation_file(path, data)
             provenance.append({
                 "path": path, "decision": decision, "source": "curated" if condition == "A" else "read_file",
                 "bytes": len(data), "sha256": digest(data),
             })
         return [message("system", self.implementation_system), message("user", prompt)], provenance
+
+    def implementation_file(self, path, data):
+        if self.version == 1:
+            return f"\n=== {path} ===\n" + data.decode()
+        if not data.endswith(b"\n"):
+            raise ValueError(f"presented file lacks a trailing newline: {path}")
+        presentation = self.freeze["source_presentation"]
+        return presentation["open"].format(path=path) + data.decode() + presentation["close"]
+
+    @property
+    def freeze_sha256(self):
+        return V2_FREEZE_SHA256 if self.version == 2 else V1_FREEZE_SHA256
 
     @property
     def context_cap(self):

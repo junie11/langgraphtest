@@ -16,18 +16,19 @@ PARENT_SHA256 = "6798a6e3da9a4792e4dc58199166e9d3d447f39877e83dca9b96e7478b2bac2
 class ContextAmendment:
     record: dict
     model_root: Path
+    approval_sha256: str = APPROVAL_SHA256
 
     @classmethod
-    def load(cls, repo, model_root):
+    def load(cls, repo, model_root, approval_sha256=APPROVAL_SHA256):
         base = repo / "evals/fixtures/repository_navigation_v1"
-        approval = json.loads(read_verified(base / "context_amendment_1.approved.json", APPROVAL_SHA256))
+        approval = json.loads(read_verified(base / "context_amendment_1.approved.json", approval_sha256))
         proposal = json.loads(read_verified(base / "context_amendment_1.proposal.json", PROPOSAL_SHA256))
         read_verified(base / "freeze.json", PARENT_SHA256)
         if (approval["approved_proposal_sha256"] != PROPOSAL_SHA256
                 or approval["parent_freeze_sha256"] != PARENT_SHA256
                 or approval["shared_num_ctx"] != proposal["proposed_context"]["shared_num_ctx"]):
             raise ValueError("amendment approval does not match the proposal")
-        return cls(approval, model_root)
+        return cls(approval, model_root, approval_sha256)
 
     @property
     def cap(self):
@@ -38,6 +39,17 @@ class ContextAmendment:
         if metadata[f"{metadata['general.architecture']}.context_length"] < self.cap:
             raise ValueError("model context limit is below approved cap")
         return TokenContext(self.record, model, metadata, identity)
+
+
+def governing_approval(benchmark, amendment):
+    if benchmark.version == 1:
+        return APPROVAL_SHA256 if amendment is not None else None
+    if amendment is None:
+        raise ValueError("contract version 2 requires context amendment 1")
+    approval = benchmark.freeze["context_amendment_approval_sha256"]
+    if getattr(amendment, "approval_sha256", None) != approval:
+        raise ValueError("context amendment approval does not match the contract version 2 freeze")
+    return approval
 
 
 @dataclass(frozen=True)

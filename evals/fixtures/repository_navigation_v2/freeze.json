@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "repository_navigation_v2",
+  "status": "frozen_contract_only",
+  "provenance": "new-v1-proposal",
+  "previous_request_recovered": false,
+  "case_sha256": "def7e173646f0066a97d3ec5067be3ac0aa187fc47f8803efc6674e79a3fc173",
+  "manifest_sha256": "d9291de5a710c5d50728c38787a5b53390fa12f1e3737ba60d1b65c3ae4b40ba",
+  "request_sha256": "6b48429ba5a4b91fbe96bdca67894c8bffd9ca4d90a66126232a8ba57951f024",
+  "fixture_tree_sha256": "0bbcd1fb3bed3d0f41055f71d80577c5f9b23fdf0dc79523a8852896ebd2d3cb",
+  "reference_tree_sha256": "f77eafaab4710f75f57c0a46b454e8e4c1af1bce56af71195615f7314f6a7245",
+  "navigation_system_sha256": "a66ef3a82ac02f161c1a98be6434a68d70b4f33701a931338acf267626a9e9aa",
+  "review_contract_path": "work/tasks/002-local-model-evaluation/repository_navigation_contract_review.md",
+  "review_contract_sha256": "4a04f8b73f0ba5ba2f63e86c7aa51f02210507d3f4f37822018d9832a2e05b11",
+  "context": {
+    "overrides_proposal_max_context_tokens": 4096,
+    "shared_num_ctx": 22830,
+    "applies_to": [
+      "A implementation",
+      "B navigation",
+      "B implementation"
+    ],
+    "method": "UTF-8 compact sorted-key JSON message bytes at one token per byte plus template allowance and output reserve",
+    "template_allowance_per_message": 32,
+    "fixed_template_and_safety_allowance": 256,
+    "native_tool_definition_overhead": 0,
+    "navigation_output_reserve": 128,
+    "implementation_output_reserve": 1024,
+    "largest_navigation_exchange_array_bytes": 2702,
+    "largest_navigation_exchange_witness": {
+      "action": "search_code",
+      "query": "\""
+    },
+    "maximums": {
+      "initial_navigation": {
+        "message_count": 2,
+        "bytes": 3027,
+        "required": 3475,
+        "sha256": "b21034cbc2360a20d8a6bdb263eccb9e3249ade543ff26dc353484e1757928c0"
+      },
+      "eighth_navigation": {
+        "message_count": 16,
+        "bytes": 21934,
+        "required": 22830,
+        "sha256": "46059e8655601be3fab6e9dbd06bd65a4b6d478b27fee0ea1660ddd01f4a76a6"
+      },
+      "A_implementation": {
+        "message_count": 2,
+        "bytes": 4508,
+        "required": 5852,
+        "sha256": "e750a8eb28f62c0ec9aee5987d9211159c9786a022d3be7f63481518251997b2"
+      },
+      "B_implementation": {
+        "message_count": 2,
+        "bytes": 4942,
+        "required": 6286,
+        "sha256": "7894d900b038bec48186d99526248e07f4a5e7e980e40c40c2fc42b89e2b59fb"
+      }
+    }
+  },
+  "model_limit_evidence": {
+    "path": "evals/results/production/latest.json",
+    "sha256": "b34041a733a1e485455cef6dc2fb1eeed858c15cd4bb760669f73e9147632e1d",
+    "models": {
+      "qwen3:8b": {
+        "context_limit": 40960,
+        "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+      },
+      "qwen2.5-coder:7b": {
+        "context_limit": 32768,
+        "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+      }
+    }
+  },
+  "navigation_calls_max": 16,
+  "implementation_calls_exact_for_complete_experiment": 4,
+  "optional_control_calls": 0,
+  "retries": 0,
+  "repairs": 0,
+  "fallbacks": 0,
+  "inference_authorized": false,
+  "deterministic_implementation_authorized_by_this_freeze": false,
+  "context_contract_path": "work/tasks/002-local-model-evaluation/repository_navigation_v2_contract.md",
+  "context_contract_sha256": "99a93751c8f1bbdd799923e35b6a41325ae5dc8e2a4c15da4a88627216c4d8d2",
+  "implementation_system_sha256": "6d34e086be0829c2644058773be652e69da568c0436a03859cebf23d8ba666ae",
+  "parent_freeze_path": "evals/fixtures/repository_navigation_v1/freeze.json",
+  "parent_freeze_sha256": "6798a6e3da9a4792e4dc58199166e9d3d447f39877e83dca9b96e7478b2bac2a",
+  "context_amendment_approval_sha256": "454f213539a3e60c8d4e7f565280e36e62ecea59f52d071eed85d62e2acb75c2",
+  "case_path": "evals/cases/repository_navigation_v1.json",
+  "manifest_path": "evals/fixtures/repository_navigation_v1/manifest.json",
+  "fixture_root": "evals/fixtures/repository_navigation_v1/task_tracker",
+  "source_presentation": {
+    "open": "\n<file path=\"{path}\">\n",
+    "close": "</file>",
+    "scope": "implementation prompt only"
+  }
+}

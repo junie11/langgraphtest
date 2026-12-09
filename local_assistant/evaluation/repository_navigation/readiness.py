@@ -12,7 +12,7 @@ import httpx
 from langchain_ollama import ChatOllama
 
 from ...core.models import build_chat_model
-from .context_amendment import APPROVAL_SHA256, PROPOSAL_SHA256, ContextAmendment
+from .context_amendment import PROPOSAL_SHA256, ContextAmendment, governing_approval
 from .controller import Benchmark, Reply, digest, navigate, wire
 from .experiment import FREEZE, ROOT, as_messages, frozen_config, observed_context
 from .offline import pinned_model, render, token_count
@@ -120,16 +120,19 @@ def runner_log(path, runtime_version):
 
 
 def audit(model_root, gpu_free_mib, gpu_total_mib, amendment=None, log_path=None,
-          runtime_version=None, loaded_models=None):
+          runtime_version=None, loaded_models=None, version=1):
     """Parent byte-policy audit, or the approved token-policy audit with ``amendment``."""
-    benchmark = Benchmark.load(ROOT)
+    benchmark = Benchmark.load(ROOT, version)
+    approval = governing_approval(benchmark, amendment)
     base_config = json.loads((ROOT / "config/model_roles.example.yaml").read_bytes())
     result = {
-        "status": "no_go", "freeze_sha256": digest(FREEZE.read_bytes()),
+        "status": "no_go", "freeze_sha256": benchmark.freeze_sha256,
         "model_digests": {}, "models": {}, "gates": {},
         "gpu": {"free_mib": gpu_free_mib, "total_mib": gpu_total_mib},
         "generation_calls": 0, "models_loaded": 0,
     }
+    if benchmark.version == 2:
+        result["contract_version"] = 2
     proposal = None
     if amendment is not None:
         proposal = json.loads(
@@ -190,7 +193,7 @@ def audit(model_root, gpu_free_mib, gpu_total_mib, amendment=None, log_path=None
         return result
     log = runner_log(log_path, runtime_version) if log_path else {"ready": False, "reason": "not_supplied"}
     result.update(
-        amendment_sha256=APPROVAL_SHA256, amendment_proposal_sha256=PROPOSAL_SHA256,
+        amendment_sha256=approval, amendment_proposal_sha256=PROPOSAL_SHA256,
         shared_num_ctx=amendment.cap, runner_log=log, runner_log_path_sha256=log.get("path_sha256"),
         runtime={"version": runtime_version, "loaded_models": loaded_models},
         inference_authorized=False,
@@ -209,14 +212,22 @@ def main():
     parser.add_argument("--model-root", type=Path, required=True)
     parser.add_argument("--gpu-free-mib", type=int)
     parser.add_argument("--gpu-total-mib", type=int)
+    parser.add_argument("--contract-version", type=int, choices=(1, 2), default=1)
     parser.add_argument("--context-amendment-1", action="store_true")
     parser.add_argument("--runner-log", type=Path)
     parser.add_argument("--ollama-version")
     parser.add_argument("--loaded-models", type=int)
     args = parser.parse_args()
-    amendment = ContextAmendment.load(ROOT, args.model_root) if args.context_amendment_1 else None
+    if args.contract_version == 2 and not args.context_amendment_1:
+        parser.error("--contract-version 2 requires --context-amendment-1")
+    amendment = None
+    if args.contract_version == 2:
+        benchmark = Benchmark.load(ROOT, 2)
+        amendment = ContextAmendment.load(ROOT, args.model_root, benchmark.freeze["context_amendment_approval_sha256"])
+    elif args.context_amendment_1:
+        amendment = ContextAmendment.load(ROOT, args.model_root)
     print(json.dumps(audit(args.model_root, args.gpu_free_mib, args.gpu_total_mib, amendment,
-                           args.runner_log, args.ollama_version, args.loaded_models),
+                           args.runner_log, args.ollama_version, args.loaded_models, version=args.contract_version),
                      indent=2, sort_keys=True))
 
 

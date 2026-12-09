@@ -17,7 +17,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from ...core.models import IncompleteResultError, build_chat_model, ensure_model_installed, request_json
 from ...core.routing import LocalSpecialistResponder
 from ..config import candidate_config, load_effective_config
-from .context_amendment import APPROVAL_SHA256, ContextAmendment
+from .context_amendment import ContextAmendment, governing_approval
 from .controller import Benchmark, Reply, digest, message, run_navigation
 from .grader import IMAGE, grade_implementation
 
@@ -213,6 +213,7 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
     any check that could reject the call. ``checkpoint`` receives the arms after
     each one finishes. Together they keep spent calls on disk whatever fails later.
     """
+    approval = governing_approval(benchmark, amendment)
     if amendment is not None and not runtime_version:
         raise ValueError("the amended run needs the certified runtime version")
     image = subprocess.run(
@@ -386,10 +387,12 @@ def run_matrix(benchmark, config, log_path, amendment=None, runtime_version=None
                          "implementation": implementation, "grade": grade, "telemetry": telemetry})
             if checkpoint is not None:
                 checkpoint(arms)
-    return {"arms": arms, "summary": completion_report(arms),
-            "freeze_sha256": digest(FREEZE.read_bytes()),
-            "amendment_sha256": APPROVAL_SHA256 if amendment else None,
-            "shared_num_ctx": amendment.cap if amendment else benchmark.context_cap}
+    report = {"arms": arms, "summary": completion_report(arms), "freeze_sha256": benchmark.freeze_sha256}
+    if benchmark.version == 2:
+        report["contract_version"] = 2
+    report.update(amendment_sha256=approval,
+                  shared_num_ctx=amendment.cap if amendment else benchmark.context_cap)
+    return report
 
 
 def main(argv=None):
@@ -398,25 +401,38 @@ def main(argv=None):
     parser.add_argument("--runner-log", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--approve-inference", action="store_true")
+    parser.add_argument("--contract-version", type=int, choices=(1, 2), default=1)
     parser.add_argument("--context-amendment-1", action="store_true")
     parser.add_argument("--model-root", type=Path)
     parser.add_argument("--readiness-sha256")
     args = parser.parse_args(argv)
-    benchmark = Benchmark.load(ROOT)
+    if args.contract_version == 2 and not args.context_amendment_1:
+        parser.error("--contract-version 2 requires --context-amendment-1")
+    benchmark = Benchmark.load(ROOT, args.contract_version)
     amendment = None
-    if args.context_amendment_1:
-        if args.model_root is None:
-            parser.error("--model-root is required for the tokenizer amendment")
-        amendment = ContextAmendment.load(ROOT, args.model_root)
+    if args.context_amendment_1 and args.model_root is None:
+        parser.error("--model-root is required for the tokenizer amendment")
+    if benchmark.version == 2:
+        try:
+            amendment = ContextAmendment.load(ROOT, args.model_root, benchmark.freeze["context_amendment_approval_sha256"])
+            approval = governing_approval(benchmark, amendment)
+        except ValueError:
+            print(json.dumps({"status": "blocked", "reason": "amendment_binding", "generation_calls": 0}))
+            return 2
+    else:
+        if args.context_amendment_1:
+            amendment = ContextAmendment.load(ROOT, args.model_root)
+        approval = governing_approval(benchmark, amendment)
     evidence = args.readiness.read_bytes()
     readiness = json.loads(evidence)
     expected_digests = {name: data["digest"] for name, data in
                         benchmark.freeze["model_limit_evidence"]["models"].items()}
     if (
         readiness.get("status") != "go"
-        or readiness.get("freeze_sha256") != digest(FREEZE.read_bytes())
+        or readiness.get("freeze_sha256") != benchmark.freeze_sha256
+        or readiness.get("contract_version", 1) != benchmark.version
         or readiness.get("model_digests") != expected_digests
-        or readiness.get("amendment_sha256") != (APPROVAL_SHA256 if amendment else None)
+        or readiness.get("amendment_sha256") != approval
         or (amendment is not None and (
             digest(evidence) != args.readiness_sha256  # approval names the exact evidence
             or readiness.get("shared_num_ctx") != amendment.cap
