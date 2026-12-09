@@ -2,6 +2,14 @@
 
 Read docs/product.md, docs/architecture.md, work/active.yaml, and the active task handoff first. Verify branch, HEAD, and `git status --short` before editing. Preserve existing changes; never assume uncommitted files should be committed. One writer owns a task/worktree at a time. Finish by recording changed paths, exact check results, blockers, and the next step.
 
+## Standing record-keeping
+
+Keep the active task handoff and `work/active.yaml` current as work progresses.
+Record owner decisions and approvals, review findings and their disposition,
+local commits and push status, changed paths, exact checks and outcomes, blockers,
+and the next authorized step. Preserve historical run records and
+append dated handoff entries so the task can resume from the repository.
+
 ## Commands (Ubuntu/WSL, repository root)
 - Tests: `.venv/bin/python -m pytest -q`
 - Workflow validation: `.venv/bin/python scripts/workflow.py validate`
