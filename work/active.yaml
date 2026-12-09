@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "task": "002-local-model-evaluation",
-  "stage": "repository_navigation_lenient_diagnostic_built_results_pending",
+  "stage": "repository_navigation_experiment_closed",
   "owner": null,
   "task_directory": "work/tasks/002-local-model-evaluation",
   "runtime_implemented": false,
-  "next_action": "The lenient diagnostic review-0fb7289a fixes are applied and uncommitted. Otter Pro approved the tool on its third review (review-f9abca1c). The diagnostic (not a score) was then run on the version 1 run 002 and version 2 run 001 records: all 8 saved replies were recovered and run, and 0 passed all behaviour checks. No scored result changes. Next: owner decides whether to commit and what follows the experiment. No inference is authorised.",
+  "next_action": "The repository-navigation experiment is closed by owner decision (2026-12-09): no version 3. Both scored runs scored 0 of 4 and the post-hoc diagnostic found no saved reply that implements the feature. Next: the owner chooses the next experiment, either one stronger-model reference run through the same harness (needs owner sign-off, since runtime is local Ollama only) or a local-model experiment with test feedback and a small retry budget. No inference is authorised.",
   "authorization": {
     "setup_and_synthetic_evaluations": true,
     "commit_or_push": false,

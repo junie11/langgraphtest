@@ -1080,3 +1080,58 @@ run 002 and version 2 run 001 records. No inference is authorised.
 - Nothing from this entry or the diagnostic tool is committed or pushed.
 - Next authorised step: none without the owner. The owner decides whether to
   commit the tool and notes, and what follows the experiment.
+
+## Experiment closed and housekeeping (2026-12-09)
+
+Owner decisions
+
+- The repository-navigation experiment is closed. There will be no version 3.
+  Both scored runs (version 1 run 002, version 2 run 001) scored 0 of 4, and
+  the post-hoc diagnostic recovered all 8 saved replies and found none that
+  passes all 33 behaviour checks. With format set aside, neither `qwen3:8b`
+  nor `qwen2.5-coder:7b` implemented the feature in one reply.
+- The owner approved this commit and pushing the local commits to `origin/main`.
+  This is a one-time approval; the standing `authorization` block is unchanged.
+
+Housekeeping
+
+- Lenient diagnostic committed earlier as `f23402a`.
+- Removed the nine finished orchestrator working copies and their
+  `orchestratortest/*` branches (580cd720, 7a888592, 7e0897e8, 8822ab23,
+  a833b8b5, b7b22298, c3fc01c5, ceea8038, f31f7a35). Before removal, every
+  uncommitted file in each copy was compared with `main`: code files matched
+  `main` or a committed version, and the differing `active.yaml` and
+  `handoff.md` copies were earlier states fully contained in `main`.
+- Root `pytest -q` collection error fixed by adding `pytest.ini` with
+  `testpaths = tests`. The error came from collecting git-ignored evidence
+  under `work/local/`, where two saved runs each contain `smoke_test.py`.
+- Independent review of `77040b5` ("Record a cause when the model call itself
+  fails"): Otter Pro review-6c9e5e2d, run on a temporary checkout holding only
+  that commit's diff against its parent, approved with 0 issues. It confirmed
+  the new tests fail with `KeyError: 'cause'` against the pre-fix code.
+
+Changed paths
+
+- `pytest.ini` (new)
+- `work/active.yaml` (`stage`, `next_action`)
+- `work/tasks/002-local-model-evaluation/handoff.md`
+
+Checks
+
+- `.venv/bin/python -m pytest -q -p no:cacheprovider` before `pytest.ini`:
+  `1 error in 1.08s` (import file mismatch for `smoke_test.py` under `work/local/`).
+- Same command after: `1 failed, 312 passed, 16 skipped in 26.58s`. The one
+  failure is the known baseline
+  `tests/receipts/test_organizer.py::test_apply_refuses_name_collision`, left
+  untouched as AGENTS.md requires. The suite is not green.
+
+Open
+
+- The known receipt filename-collision failure.
+
+Next authorised step
+
+- The owner chooses the next experiment: one stronger-model reference run
+  through the same harness (needs owner sign-off, as runtime is local Ollama
+  only), or a local-model experiment with test feedback and a small retry
+  budget. No inference is authorised.
