@@ -835,3 +835,248 @@ version 2 clearance or performing any scored run. Inference is not authorised.
   (needs the pinned model files), and version 2 clearance against its freeze.
 - Next authorised step: none without the owner. Owner approval is needed to
   commit, and separately before any version 2 clearance or scored run.
+
+## Repository-navigation lenient diagnostic built (2026-12-08)
+
+The owner chose an offline post-hoc diagnostic as the next step after the
+format rejections. The owner authorised edits under `work/` for record-keeping
+only, with no inference and no commit. Started on `orchestratortest/8822ab23`
+at `98702dda489f7bdfd518ed45b88f1d174cd54bf8`. Initial `git status --short`
+was empty.
+
+- Version 2 clearance SHA-256 was
+  `31c3795521842cc9a66f08512c7786e7819dd7daefcef55aa36d21bac2bae1b6`
+  with verdict `go`.
+- The owner approved version 2 scored run 001 on 8 December 2026 at commit
+  `98702dd`. It made 17 calls, including 13 navigation attempts. All 4
+  implementation calls completed, with 0 graded arms and 0 of 4 task
+  successes. All four replies used `<file path>` tags and were rejected by the
+  extractor. Three reported `no recoverable files` and one reported
+  `unknown or duplicate output path`. `qwen3:8b` finished navigation in
+  5 decisions. `qwen2.5-coder:7b` exhausted its 8 decisions. The version 2
+  change did not remove the confound.
+- The version 1 amended clearance can no longer be reproduced byte-for-byte
+  because the live server log has grown. Only its two log-derived fields
+  differ. The parent audit still reproduces hash `d51a3df6...`.
+- The new command applies the non-contract `lenient-recovery-1` rule to saved
+  replies and sends byte-identical recoverable files to the existing grader.
+  It reports a post-hoc diagnostic, not a score, and does not change any run's
+  result. Synthetic tests cover both contract versions. Diagnostic results
+  are pending the owner's run on the real records.
+
+Changed paths
+
+- `local_assistant/evaluation/repository_navigation/lenient_diagnostic.py`
+- `tests/evaluation/test_repository_navigation_lenient_diagnostic.py`
+- `work/tasks/002-local-model-evaluation/repository_navigation_lenient_diagnostic.md`
+- `work/tasks/002-local-model-evaluation/repository_navigation_v2_readiness.md`
+- `work/tasks/002-local-model-evaluation/handoff.md`
+- `work/active.yaml`
+
+Checks used the shared project virtual environment, written below as
+`.venv/bin/python`.
+
+- `.venv/bin/python -m pytest -q tests/evaluation && .venv/bin/python scripts/workflow.py validate`
+  exited 1 before edits with `118 passed, 16 skipped, 28 errors in 1.70s`.
+  After edits it exited 1 with `160 passed, 16 skipped, 28 errors in 2.18s`.
+  Both runs had zero test failures. All 28 existing errors came from
+  synthetic loopback fixture setup at `tests/conftest.py:195` with
+  `PermissionError: [Errno 1] Operation not permitted`. The chained workflow
+  check did not run.
+- `.venv/bin/python -m pytest -q tests/evaluation/test_repository_navigation_lenient_diagnostic.py`
+  exited 0 with `42 passed in 0.84s`.
+- `.venv/bin/python scripts/workflow.py validate` exited 0 and printed
+  `Workflow valid: 002-local-model-evaluation; 6 synthetic cases; 9 production-path cases; local Ollama only.`
+- `.venv/bin/python -m local_assistant.evaluation.repository_navigation.lenient_diagnostic --help`
+  exited 0 and printed the command options and post-hoc diagnostic notice.
+- `git diff --check` exited 0 with no output. The test stub originally
+  ran `observe.py` from its source location, which created
+  `local_assistant/evaluation/repository_navigation/.write_probe`.
+  The probe is absent from the working tree and the index. The index
+  contains only the six planned diagnostic paths.
+
+The known receipt failure was untouched. No model call, Ollama request,
+download, commit or push occurred. No real run record was read or edited.
+
+Open items are execution on the real records and independent review of
+the diagnostic. Earlier open items remain unchanged except for the
+clearance, scored run and reproduction status recorded above. The next
+authorised step is for the owner's session to run the diagnostic on the
+version 1 run 002 and version 2 run 001 records. Nothing further is
+authorised without the owner.
+
+Follow-up review fixes (2026-12-08)
+
+- Updated `tests/evaluation/test_repository_navigation_lenient_diagnostic.py`
+  to run a temporary copy of `observe.py` so the probe is cleaned up with
+  the temporary directory. Corrected the probe's origin and index state
+  in this handoff.
+- `.venv/bin/python -m pytest -q -p no:cacheprovider tests/evaluation/test_repository_navigation_lenient_diagnostic.py`
+  exited 0 with `42 passed in 1.38s`. After the run, the probe was absent
+  and `git diff --cached --name-only` listed only the six planned paths.
+- `.venv/bin/python scripts/workflow.py validate` exited 0 and printed
+  `Workflow valid: 002-local-model-evaluation; 6 synthetic cases; 9 production-path cases; local Ollama only.`
+- `git diff --check` exited 0 with no output.
+
+The fixes are pending re-review. Diagnostic results still await the
+owner's run on version 1 run 002 and version 2 run 001. No inference,
+commit or push occurred during this follow-up.
+
+## Lenient diagnostic review fixes (review-c2d425c8) (2026-12-08)
+
+The owner requested the review-c2d425c8 fixes to the existing post-hoc
+diagnostic. The standing decisions allowed `work/` edits for record-keeping
+only and prohibited inference and commits. All three diagnostic files were
+present. The starting branch was `orchestratortest/ceea8038` at
+`b7374ecff30084b3d68340a98cde025131bde158` and
+`git status --short` exited 0 with no output.
+
+- An unfenced tag body now rejects a subsequent tag header before its
+  closer with `missing close tag`. A version 2 presentation regression
+  test verifies rejection before execution.
+- Non-final unfenced heading bodies exclude exactly one immediately
+  preceding blank separator when present. The final body keeps every
+  remaining byte and carries `unbounded_end`. Version 1 fixture echoes
+  preserve exact bytes, a non-final unchanged `store.py` copy is recognized,
+  and appended prose remains in the flagged final file.
+- Fence lines within unfenced bodies are content. Fixture echoes in both
+  presentations preserve the README fences. Writable files that cannot
+  round-trip through the grader remain unrunnable. Nested fences inside
+  fenced heading and tag bodies still cause rejection.
+- Outside-line counts now include skipped fence-adjacent blanks and
+  heading separators. Direct contract tests cover preceding paths,
+  inside-fence paths, nested openers, and two-block replies.
+- A fenced tag missing its closer is recoverable only when the reply ends
+  after the closing fence with zero or more blank lines. It carries
+  `missing_close_tag`. A following nonblank line other than the tag closer
+  and an unterminated unfenced tag both still cause rejection.
+- The rule is now `lenient-recovery-2`. The record includes a flag list
+  for each recovered file and omits reply and code text. Flagged files go
+  through the unchanged grader with their recovered bytes intact when
+  runnable, as verified with the synthetic reference files.
+
+Changed paths
+
+- `local_assistant/evaluation/repository_navigation/lenient_diagnostic.py`
+- `tests/evaluation/test_repository_navigation_lenient_diagnostic.py`
+- `work/tasks/002-local-model-evaluation/repository_navigation_lenient_diagnostic.md`
+- `work/tasks/002-local-model-evaluation/handoff.md`
+- `work/active.yaml` (only `next_action`)
+
+The worktree has no local virtual environment. The checks used the
+shared project environment, shown below as `.venv/bin/python`.
+
+- `.venv/bin/python -m pytest -q tests/evaluation && .venv/bin/python scripts/workflow.py validate`
+  exited 1 before edits with `160 passed, 16 skipped, 28 errors in 3.43s`
+  and after edits with `175 passed, 16 skipped, 28 errors in 3.56s`.
+  Both runs had zero test failures and the same 28 loopback fixture setup
+  errors from `tests/conftest.py:195` with
+  `PermissionError: [Errno 1] Operation not permitted`. The chained
+  workflow validation did not run.
+- `.venv/bin/python -m pytest -q tests/evaluation/test_repository_navigation_lenient_diagnostic.py`
+  exited 0 with `57 passed in 2.36s`.
+- `.venv/bin/python scripts/workflow.py validate` exited 0 and printed
+  `Workflow valid: 002-local-model-evaluation; 6 synthetic cases; 9 production-path cases; local Ollama only.`
+- `git diff --check` exited 0 with no output. The final status listed
+  only the five paths above and the diagnostic source directory had no
+  `.write_probe`.
+
+No inference, Ollama request, download, commit or push occurred. The
+diagnostic has not been run on real records, and no real record was read
+or modified. Independent re-review and the real-record results remain open.
+The next authorised step is for the owner to run the diagnostic on the
+version 1 run 002 and version 2 run 001 records.
+
+## Lenient diagnostic second-review fixes (review-0fb7289a) (2026-12-08)
+
+The owner requested fixes for findings one through four in review-0fb7289a.
+The owner's decisions allow `work/` edits for record-keeping only and
+prohibit inference and commits. All three diagnostic files were present
+in the starting checkout. Branch `orchestratortest/580cd720` started at
+`a5d41df6945f39abf2d0a5c39a3efaf8592eead8` with a clean status.
+`git status --short` exited 0 with no output before edits.
+
+- The rule is now `lenient-recovery-3`. An unfenced tag body rejects a
+  heading or a bare header with `mixed layouts`. A nested tag header
+  still gives `missing close tag`. A bare dotted line without a
+  following fence remains byte-identical content.
+- Grading exceptions preserve recovery and record `grading_failed`
+  with the exception type name as the reason. The summary counts the
+  failure in `arms_grading_failed`, later arms still run, and the
+  diagnostic record is written.
+- The reply digest uses UTF-8 with `surrogatepass` for every string
+  reply, including when content is rejected as unencodable.
+- The rule document defines `outside_lines` for contract-accepted
+  replies and describes the new rejection, grading status, and digest.
+  The original-reply test captures the grader argument and checks it
+  outside the grader stub.
+
+Changed paths
+
+- `local_assistant/evaluation/repository_navigation/lenient_diagnostic.py`
+- `tests/evaluation/test_repository_navigation_lenient_diagnostic.py`
+- `work/tasks/002-local-model-evaluation/repository_navigation_lenient_diagnostic.md`
+- `work/tasks/002-local-model-evaluation/handoff.md`
+- `work/active.yaml` (only `next_action`)
+
+Checks used the shared project interpreter, shown as `.venv/bin/python`.
+
+- `.venv/bin/python -m pytest -q tests/evaluation && .venv/bin/python scripts/workflow.py validate`
+  exited 1 before edits with `175 passed, 16 skipped, 28 errors in 3.86s`
+  and after the fixes with `180 passed, 16 skipped, 28 errors in 2.66s`.
+  Both runs reported zero failures and 28 loopback fixture setup errors
+  at `tests/conftest.py:195` with
+  `PermissionError: [Errno 1] Operation not permitted`. The chained
+  validator did not run.
+- `.venv/bin/python -m pytest -q tests/evaluation/test_repository_navigation_lenient_diagnostic.py -k 'inside-unfenced-tag or bare_dotted_line or surrogate_reply_digest or continues_after_grading_failure' --tb=short`
+  exited 1 before the code fixes with `4 failed, 1 passed, 57 deselected in 0.46s`.
+  The heading case reached the executor, the bare-header case reported
+  recovery, the surrogate digest was null, and the grading exception
+  escaped. The dotted-line preservation case passed.
+- `.venv/bin/python -m pytest -q tests/evaluation/test_repository_navigation_lenient_diagnostic.py`
+  exited 0 with `62 passed in 1.39s`.
+- `.venv/bin/python scripts/workflow.py validate` exited 0 with
+  `Workflow valid: 002-local-model-evaluation; 6 synthetic cases; 9 production-path cases; local Ollama only.`
+- `git diff --check` and
+  `test ! -e local_assistant/evaluation/repository_navigation/.write_probe`
+  each exited 0 with no output.
+
+No inference, commit, or push occurred. The diagnostic has not been run
+on real records, and no real records were read or modified. Independent
+re-review and the owner's real-record run remain open. The next
+authorised step is for the owner to run the diagnostic on the version 1
+run 002 and version 2 run 001 records. No inference is authorised.
+
+## Lenient diagnostic run on both scored records (2026-12-08) - POST-HOC DIAGNOSTIC, NOT A SCORE
+
+- Otter Pro reviewed the diagnostic tool three times: review-c2d425c8 and
+  review-0fb7289a requested changes (nine findings in total, all fixed in two
+  fix passes), review-f9abca1c approved with 0 issues.
+- Full suite on the working copy holding the tool, outside the implementer
+  sandbox: `.venv/bin/python -m pytest -q -p no:cacheprovider tests` gave
+  `1 failed, 312 passed, 16 skipped`. The one failure is the known baseline
+  `tests/receipts/test_organizer.py::test_apply_refuses_name_collision`. The
+  suite is not green. Workflow validation passed.
+- The owner approved building, reviewing and running the diagnostic. It was
+  run once on each saved record with rule `lenient-recovery-1`. No model was
+  called. Recovered code ran in the existing grader container. Neither scored
+  record changed, and no scored result changes.
+- Run 002 (version 1): 4 of 4 replies recovered (2 contract layout, 2 heading
+  layout), 4 ran, 0 passed all 33 behaviour checks. Checks passed: qwen3:8b
+  A 18, B 30; qwen2.5-coder:7b A 30, B 29. The two qwen3:8b results agree
+  with their original scored grades (accepted, behaviour fail).
+- Version 2 run 001: 4 of 4 replies recovered (all tag layout; one file
+  flagged `missing_close_tag`), 4 ran, 0 passed all 33 behaviour checks.
+  Checks passed: qwen3:8b A 17, B 16; qwen2.5-coder:7b A 30, B 29.
+- Across the eight replies, seven fail the checks for sorting by priority
+  itself. The eighth (qwen3:8b, arm A, version 2) passes those and fails the
+  checks for empty and invalid sort values.
+- Reading, as a diagnostic only: the answer format was not the only thing
+  between these replies and a task success. With format set aside, no saved
+  reply implements the feature correctly. This is two samples per model and
+  arm, not a rate.
+- Diagnostic records are in the git-ignored evidence folder under
+  `repository-navigation/diagnostic/`.
+- Nothing from this entry or the diagnostic tool is committed or pushed.
+- Next authorised step: none without the owner. The owner decides whether to
+  commit the tool and notes, and what follows the experiment.

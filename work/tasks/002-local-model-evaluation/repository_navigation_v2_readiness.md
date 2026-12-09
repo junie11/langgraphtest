@@ -27,20 +27,10 @@ missing amendment before any runtime work. Default-suite tests reject a
 clearance with the right version and wrong freeze, exercise both versions'
 readiness reports, and check that version 2 enforces the proposal bound.
 
-The harness ran with Docker and pinned-model opt-ins disabled.
-
-```sh
-/home/j_cerasulo/projects/langgraphtest/.venv/bin/python -m pytest -q tests/evaluation && /home/j_cerasulo/projects/langgraphtest/.venv/bin/python scripts/workflow.py validate
-```
-
-```text
-118 passed, 16 skipped, 28 errors in 1.65s
-```
-
-All 28 errors occurred in synthetic loopback fixture setup with
-`PermissionError: [Errno 1] Operation not permitted`. The sandbox denied
-socket creation and the escalation request failed. The chained validation
-did not run. Running validation separately succeeded.
+The full suite outside the sandbox (`.venv/bin/python -m pytest -q -p no:cacheprovider tests`)
+gave 250 passed, 16 skipped, and 1 failed. The failure is the known baseline
+`tests/receipts/test_organizer.py::test_apply_refuses_name_collision`.
+The suite is not green. Workflow validation printed the following result.
 
 ```text
 Workflow valid: 002-local-model-evaluation; 6 synthetic cases; 9 production-path cases; local Ollama only.
@@ -91,3 +81,8 @@ file as `V2_CLEARANCE_SHA256`.
 ```
 
 Offline verdict: version 2 is defined, built and validated offline, and is NOT yet cleared for a scored run. Remaining, both outside this work: owner approval of the version-2 contract and of a run, and a clearance generated against the version-2 freeze. Inference is not authorised.
+
+## 2026-12-08 update
+
+The version 2 clearance and scored run 001 have since taken place. See
+[the task handoff](handoff.md) for the clearance verdict and run details.

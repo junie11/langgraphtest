@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "task": "002-local-model-evaluation",
-  "stage": "repository_navigation_v2_validated_offline_awaiting_owner_approval",
+  "stage": "repository_navigation_lenient_diagnostic_built_results_pending",
   "owner": null,
   "task_directory": "work/tasks/002-local-model-evaluation",
   "runtime_implemented": false,
-  "next_action": "The review-a896b7e4 fixes are applied and validated offline by the repository-navigation tests and workflow validation. Outside the implementer sandbox the full suite ran: 250 passed, 16 skipped, 1 failed (the known receipt baseline). Otter Pro re-reviewed the complete version 2 work and approved with no issues (review-4946ddbe). Nothing is committed. The version 2 freeze hash changed. No inference was run or is authorised. Owner approval is needed before any version 2 clearance or scored run. Task 2's repair remains unsuccessful and its 13 blocked checks remain unverified.",
+  "next_action": "The lenient diagnostic review-0fb7289a fixes are applied and uncommitted. Otter Pro approved the tool on its third review (review-f9abca1c). The diagnostic (not a score) was then run on the version 1 run 002 and version 2 run 001 records: all 8 saved replies were recovered and run, and 0 passed all behaviour checks. No scored result changes. Next: owner decides whether to commit and what follows the experiment. No inference is authorised.",
   "authorization": {
     "setup_and_synthetic_evaluations": true,
     "commit_or_push": false,
